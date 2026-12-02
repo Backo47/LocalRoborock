@@ -23,5 +23,21 @@
     "abort": {
       "already_configured": "Tento vysavač Roborock S6 je již nakonfigurován."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Local Roborock S6",
+        "description": "Upravte interval dotazování, automatické otevírání fullscreen mapy při kliknutí na dlaždici vysavače a volitelné tokeny Xiaomi Cloud pro stahování aktualizovaných .rrmap map.",
+        "data": {
+          "scan_interval": "Interval dotazování (sekundy)",
+          "enable_tile_hook": "Otevřít fullscreen mapu při kliknutí na dlaždici vysavače",
+          "xiaomi_country": "Region Xiaomi serveru (de, cn, us, sg)",
+          "xiaomi_user_id": "Xiaomi User ID (volitelné pro obnovu mapy)",
+          "xiaomi_service_token": "Xiaomi Service Token (volitelné pro obnovu mapy)",
+          "xiaomi_ssecurity": "Xiaomi ssecurity klíč (volitelné pro obnovu mapy)"
+        }
+      }
+    }
   }
 }

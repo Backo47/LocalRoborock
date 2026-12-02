@@ -23,5 +23,21 @@
     "abort": {
       "already_configured": "This Roborock S6 vacuum is already configured."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Local Roborock S6",
+        "description": "Adjust polling interval, automatic fullscreen map popup behavior, and optional Xiaomi Cloud FDS session tokens used for refreshing cached .rrmap files.",
+        "data": {
+          "scan_interval": "Polling Interval (seconds)",
+          "enable_tile_hook": "Open fullscreen map popup when clicking vacuum tile",
+          "xiaomi_country": "Xiaomi Cloud Server Country (de, cn, us, sg)",
+          "xiaomi_user_id": "Xiaomi User ID (optional for map refresh)",
+          "xiaomi_service_token": "Xiaomi Service Token (optional for map refresh)",
+          "xiaomi_ssecurity": "Xiaomi ssecurity Key (optional for map refresh)"
+        }
+      }
+    }
   }
 }

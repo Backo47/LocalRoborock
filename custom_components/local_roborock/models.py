@@ -148,6 +148,20 @@ class CleanRecord:
     def duration_min(self) -> float:
         return round(self.duration_sec / 60.0, 1)
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "start_timestamp": self.start_timestamp,
+            "end_timestamp": self.end_timestamp,
+            "duration_sec": self.duration_sec,
+            "duration_min": self.duration_min,
+            "area_m2": self.area_m2,
+            "error_code": self.error_code,
+            "completed": self.completed,
+            "start_type": self.start_type,
+            "clean_type": self.clean_type,
+            "finish_reason": self.finish_reason,
+        }
+
     @classmethod
     def from_raw(cls, data: Any) -> "CleanRecord":
         if isinstance(data, list) and data and isinstance(data[0], list):
@@ -206,6 +220,20 @@ class ConsumableStatus:
     def remaining_percent(self, key: str) -> int:
         limit = CONSUMABLE_LIMITS_SECONDS.get(key, 1)
         return max(0, min(100, round((self.remaining_seconds(key) / limit) * 100)))
+
+    def to_summary_list(self) -> list[dict[str, Any]]:
+        """Serialize all 5 consumable counters with remaining hours, percentage, and limits."""
+        out: list[dict[str, Any]] = []
+        for key, limit_sec in CONSUMABLE_LIMITS_SECONDS.items():
+            out.append(
+                {
+                    "key": key,
+                    "remaining_hours": self.remaining_hours(key),
+                    "remaining_percent": self.remaining_percent(key),
+                    "limit_hours": round(limit_sec / 3600.0, 1),
+                }
+            )
+        return out
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ConsumableStatus":
@@ -320,5 +348,100 @@ class MapFloorInfo:
             map_flag=int(data.get("mapFlag", 0)),
             name=str(data.get("name", "")).strip() or f"Map {data.get('mapFlag', 0)}",
             add_time=int(data.get("add_time", 0)),
+        )
+
+
+@dataclass(frozen=True)
+class VacuumTimer:
+    """Hardware cleaning timer stored in Roborock vacuum memory (`get_timer`)."""
+
+    timer_id: str
+    enabled: bool
+    cron: str
+    action: str
+    fan_power: int | None
+    segments: list[int]
+    repeat: int
+    raw: Any
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "timer_id": self.timer_id,
+            "enabled": self.enabled,
+            "cron": self.cron,
+            "action": self.action,
+            "fan_power": self.fan_power,
+            "segments": list(self.segments),
+            "repeat": self.repeat,
+        }
+
+    @classmethod
+    def from_raw(cls, item: Any) -> "VacuumTimer | None":
+        """Parse a `get_timer` array entry `[timer_id, state, [cron, [action, params]]]`."""
+        if not isinstance(item, list) or len(item) < 3:
+            return None
+        timer_id = str(item[0]).strip()
+        if not timer_id:
+            return None
+        state_val = item[1]
+        if isinstance(state_val, bool):
+            enabled = state_val
+        elif isinstance(state_val, int):
+            enabled = state_val != 0
+        else:
+            enabled = str(state_val).strip().lower() in ("on", "1", "true", "enabled")
+
+        spec = item[2]
+        cron = ""
+        action = "start_clean"
+        fan_power: int | None = None
+        segments: list[int] = []
+        repeat = 1
+
+        if isinstance(spec, list) and spec:
+            cron = str(spec[0]).strip()
+            if len(spec) > 1 and isinstance(spec[1], list) and spec[1]:
+                action = str(spec[1][0]).strip() or "start_clean"
+                raw_params = spec[1][1] if len(spec[1]) > 1 else None
+                param_dict: dict[str, Any] = {}
+                if isinstance(raw_params, dict):
+                    param_dict = raw_params
+                elif (
+                    isinstance(raw_params, list)
+                    and raw_params
+                    and isinstance(raw_params[0], dict)
+                ):
+                    param_dict = raw_params[0]
+
+                if "fan_power" in param_dict and param_dict["fan_power"] is not None:
+                    try:
+                        fan_power = int(param_dict["fan_power"])
+                    except (TypeError, ValueError):
+                        fan_power = None
+                if "repeat" in param_dict and param_dict["repeat"] is not None:
+                    try:
+                        repeat = max(1, min(3, int(param_dict["repeat"])))
+                    except (TypeError, ValueError):
+                        repeat = 1
+                raw_segs = param_dict.get("segments")
+                if isinstance(raw_segs, str):
+                    for part in raw_segs.split(","):
+                        part = part.strip()
+                        if part.isdigit():
+                            segments.append(int(part))
+                elif isinstance(raw_segs, list):
+                    for part in raw_segs:
+                        if isinstance(part, int) or (isinstance(part, str) and part.isdigit()):
+                            segments.append(int(part))
+
+        return cls(
+            timer_id=timer_id,
+            enabled=enabled,
+            cron=cron,
+            action=action,
+            fan_power=fan_power,
+            segments=segments,
+            repeat=repeat,
+            raw=item,
         )
 

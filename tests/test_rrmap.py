@@ -196,8 +196,37 @@ def test_phase6_and_7_map_editor_and_interactive_ui(tmp_path: Path, capsys: obje
     assert 'includes("roborock")' not in hook_js
     assert 'platform === "local_roborock"' in hook_js
     assert "local_roborock_entry_id" in hook_js
+    assert "local_roborock_hook_enabled" in hook_js
+    assert "local_roborock_open_native_more_info" in hook_js
     assert "/api/local_roborock/map" in hook_js
     assert "iframe.srcdoc" in hook_js
+
+    # Verify v0.3.0 UI controls & native Lovelace card
+    for marker in (
+        "sequence-bar",
+        "btn-ha-info",
+        "btn-zoom-in",
+        "btn-zoom-out",
+        "btn-zoom-reset",
+        "fetchLocalRoborockState",
+        'data-tab="routines"',
+        'data-tab="control"',
+        'data-tab="maintenance"',
+        "btn-rename-floor",
+        "btn-save-preset",
+        "btn-add-timer",
+        "btn-rc-toggle",
+    ):
+        assert marker in custom_html
+
+    card_path = pkg_hook_path.parent / "local_roborock_map_card.js"
+    assert card_path.is_file()
+    card_js = card_path.read_text(encoding="utf-8")
+    assert "local-roborock-map-card" in card_js
+    assert "window.customCards" in card_js
+    assert "fetchWithAuth" in card_js
+    assert "/api/local_roborock/map" in card_js
+    assert "/local/" not in card_js
 
     # Also verify empty floors_data generates valid welcome UI for brand-new users
     empty_html = generate_interactive_map_html({}, active_slot=0)

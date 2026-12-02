@@ -137,6 +137,23 @@ class RoomStore:
         floor.rooms[segment_id] = updated
         return updated
 
+    def rename_floor(self, map_flag: int, new_name: str) -> FloorRoomConfig:
+        """Assign a human-readable name to a stored floor slot."""
+        clean_name = new_name.strip()
+        if not clean_name:
+            raise ValueError("Floor name must not be empty")
+        existing = self.floors.get(map_flag)
+        if existing is None:
+            updated = FloorRoomConfig(map_flag=map_flag, name=clean_name)
+        else:
+            updated = FloorRoomConfig(
+                map_flag=map_flag,
+                name=clean_name,
+                rooms=dict(existing.rooms),
+            )
+        self.floors[map_flag] = updated
+        return updated
+
     def resolve_segments(self, map_flag: int, identifiers: list[str | int]) -> list[int]:
         """Resolve a mix of numeric segment IDs or room names into validated segment IDs."""
         floor = self.floors.get(map_flag)

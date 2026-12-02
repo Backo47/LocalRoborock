@@ -18,7 +18,9 @@ from .models import (
     DndTimer,
     MapFloorInfo,
     VacuumStatus,
+    VacuumTimer,
 )
+from .preset_store import CleaningPreset, PresetStore
 from .protocol import MiioProtocolError
 from .room_store import RoomStore
 from .rrmap import ParsedRRMap, RRMapParseError, parse_rrmap, render_rrmap_png
@@ -43,6 +45,9 @@ class RoborockCoordinatorData:
     floors: list[MapFloorInfo] = field(default_factory=list)
     parsed_map: ParsedRRMap | None = None
     map_image_png: bytes | None = None
+    recent_clean_records: list[CleanRecord] = field(default_factory=list)
+    timers: list[VacuumTimer] = field(default_factory=list)
+    presets: list[CleaningPreset] = field(default_factory=list)
 
 
 class LocalRoborockRuntime:
@@ -56,12 +61,15 @@ class LocalRoborockRuntime:
         client: RoborockLocalClient,
         storage_dir: Path,
         cloud_session: XiaomiCloudSession | None = None,
+        enable_tile_hook: bool = True,
     ) -> None:
         self.client = client
         self.storage_dir = storage_dir
         self.map_cache_dir = storage_dir / "map_cache"
         self.room_store = RoomStore(storage_dir / "rooms.json")
+        self.preset_store = PresetStore(storage_dir / "presets.json")
         self.cloud_session = cloud_session
+        self.enable_tile_hook = bool(enable_tile_hook)
 
         self._device_info: DeviceInfo | None = None
         self._serial_number: str | None = None
@@ -70,6 +78,9 @@ class LocalRoborockRuntime:
         self._cached_consumables: ConsumableStatus | None = None
         self._cached_summary: dict[str, Any] = {}
         self._cached_last_record: CleanRecord | None = None
+        self._record_cache: dict[int, CleanRecord] = {}
+        self._cached_recent_records: list[CleanRecord] = []
+        self._cached_timers: list[VacuumTimer] = []
         self._cached_dnd: DndTimer = DndTimer(22, 0, 8, 0, True)
         self._cached_carpet: CarpetMode = CarpetMode(enabled=True)
         self._cached_volume: int = 90
@@ -115,6 +126,7 @@ class LocalRoborockRuntime:
     def _init_disk_state(self) -> None:
         self.map_cache_dir.mkdir(parents=True, exist_ok=True)
         self.room_store.load(seed_defaults=True)
+        self.preset_store.load()
         for slot in range(4):
             rrmap_file = self.map_cache_dir / f"map_slot_{slot}.rrmap"
             if rrmap_file.is_file():
@@ -152,10 +164,32 @@ class LocalRoborockRuntime:
             self._cached_summary = await self.client.get_clean_summary()
             records = self._cached_summary.get("records", [])
             if isinstance(records, list) and records:
-                try:
-                    self._cached_last_record = await self.client.get_clean_record(int(records[0]))
-                except (RoborockCommunicationError, RoborockCommandError, MiioProtocolError):
-                    pass
+                recent: list[CleanRecord] = []
+                for raw_rid in records[:5]:
+                    try:
+                        rid = int(raw_rid)
+                    except (TypeError, ValueError):
+                        continue
+                    cached_rec = self._record_cache.get(rid)
+                    if cached_rec is None:
+                        try:
+                            cached_rec = await self.client.get_clean_record(rid)
+                            self._record_cache[rid] = cached_rec
+                        except (
+                            RoborockCommunicationError,
+                            RoborockCommandError,
+                            MiioProtocolError,
+                        ):
+                            continue
+                    recent.append(cached_rec)
+                if recent:
+                    self._cached_recent_records = recent
+                    self._cached_last_record = recent[0]
+
+            try:
+                self._cached_timers = await self.client.get_parsed_timers()
+            except (RoborockCommunicationError, RoborockCommandError, MiioProtocolError):
+                pass
 
             dnd_raw = await self.client.get_dnd_timer()
             self._cached_dnd = DndTimer.from_dict(dnd_raw)
@@ -213,7 +247,18 @@ class LocalRoborockRuntime:
             floors=self._floors,
             parsed_map=parsed_map,
             map_image_png=map_png,
+            recent_clean_records=list(self._cached_recent_records),
+            timers=list(self._cached_timers),
+            presets=self.preset_store.list_presets(),
         )
+
+    async def async_refresh_timers(self) -> list[VacuumTimer]:
+        """Fetch fresh hardware cleaning timers immediately after a mutation."""
+        try:
+            self._cached_timers = await self.client.get_parsed_timers()
+        except (RoborockCommunicationError, RoborockCommandError, MiioProtocolError):
+            pass
+        return list(self._cached_timers)
 
     async def async_refresh_map(self, slot: int | None = None) -> tuple[ParsedRRMap, bytes]:
         """Fetch fresh `.rrmap` via `get_map_v1` + Xiaomi FDS (or re-read disk cache if offline)."""

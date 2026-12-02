@@ -300,6 +300,190 @@ def generate_interactive_map_html(
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.2);
     }}
+    .right-nav {{
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }}
+    .zoom-stack {{
+      position: absolute;
+      left: max(14px, calc(50vw - 340px));
+      bottom: 142px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 20;
+    }}
+    .sequence-bar {{
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 6px 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }}
+    .seq-chip {{
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }}
+    .seq-num {{
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }}
+    .seq-arrow {{
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }}
+    .drawer-tabs {{
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 4px;
+    }}
+    .drawer-tab {{
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    .drawer-tab.active {{
+      background: var(--accent);
+      color: #0f172a;
+    }}
+    .drawer-pane {{
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }}
+    .drawer-pane.active {{ display: flex; }}
+    .drawer-input, .drawer-select {{
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.8rem;
+    }}
+    .rename-row {{
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }}
+    .primary-sm {{
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }}
+    .primary-sm:hover {{ background: var(--accent); color: #0f172a; }}
+    .cons-card {{
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 7px;
+      background: rgba(15, 23, 42, 0.45);
+    }}
+    .cons-top {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+    }}
+    .cons-bar-bg {{
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }}
+    .cons-bar-fill {{ height: 100%; border-radius: 99px; }}
+    .hist-row {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 5px;
+      font-size: 0.76rem;
+    }}
+    .day-pills {{
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin: 6px 0;
+    }}
+    .day-pill {{
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    .day-pill.active {{
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }}
+    .dpad-grid {{
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 240px;
+      margin: 10px auto 4px;
+    }}
+    .dpad-btn {{
+      height: 48px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    .dpad-btn:active {{ background: var(--accent); color: #0f172a; }}
     .metrics-grid {{
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -683,9 +867,12 @@ def generate_interactive_map_html(
           <span id="status-text">Nabito (V doku)</span>
         </div>
       </div>
-      <button id="btn-open-editor" class="icon-btn-top" title="Upravit zakázané zóny, místnosti a mapu">
-        ⚙️ Editor
-      </button>
+      <div class="right-nav">
+        <button id="btn-ha-info" class="icon-btn-top" title="Nastavení a historie entity v Home Assistantu">ⓘ</button>
+        <button id="btn-open-editor" class="icon-btn-top" title="Editor mapy, rutin, ovládání a údržby">
+          ⚙️ Editor
+        </button>
+      </div>
     </div>
 
     <div class="metrics-grid">
@@ -723,6 +910,13 @@ def generate_interactive_map_html(
     </div>
   </main>
 
+  <!-- LEFT FLOATING ZOOM CONTROLS -->
+  <div class="zoom-stack">
+    <button id="btn-zoom-in" class="fab-btn" title="Přiblížit mapu">＋</button>
+    <button id="btn-zoom-out" class="fab-btn" title="Oddálit mapu">－</button>
+    <button id="btn-zoom-reset" class="fab-btn" title="Obnovit zobrazení">⟲</button>
+  </div>
+
   <!-- RIGHT FLOATING QUICK BUTTONS (Pin & Go, Fan Speed, Repeat Passes) -->
   <div class="fab-stack">
     <button id="fab-goto" class="fab-btn" title="Pin & Go – Dojet na vybrané místo v mapě">
@@ -746,8 +940,9 @@ def generate_interactive_map_html(
     </div>
   </div>
 
-  <!-- BOTTOM BAR (Full / Rooms / Zones + Dock / Clean) -->
+  <!-- BOTTOM BAR (Sequence Bar + Mode Tabs + Dock / Clean Bar) -->
   <footer class="bottom-bar">
+    <div id="sequence-bar" class="sequence-bar" style="display:none;"></div>
     <div class="mode-row">
       <div class="mode-pills" id="mode-pills">
         <button class="mode-pill active" data-mode="full">Celé patro</button>
@@ -773,53 +968,176 @@ def generate_interactive_map_html(
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
   <aside class="editor-drawer" id="editor-drawer">
     <div class="drawer-header">
-      <h2 style="margin:0;font-size:1rem;color:var(--accent);">⚙️ Editor mapy a zón</h2>
+      <h2 style="margin:0;font-size:1rem;color:var(--accent);">⚙️ Ovládání &amp; Editor</h2>
       <button id="btn-close-editor" class="drawer-btn">✕ Zavřít</button>
     </div>
 
-    <div class="drawer-card">
-      <h3>1. Kreslení do mapy</h3>
-      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
-        Zvolte nástroj a tažením v mapě nakreslete novou zónu, zeď nebo dělicí čáru místnosti:
-      </div>
-      <div class="tool-grid" id="editor-tools">
-        <button class="drawer-btn" data-etool="nogo">🚫 + No-Go zóna</button>
-        <button class="drawer-btn" data-etool="nomop">💧 + No-Mop zóna</button>
-        <button class="drawer-btn" data-etool="wall">🧱 + Virtuální zeď</button>
-        <button class="drawer-btn" data-etool="split">✂️ Rozdělit místnost</button>
-      </div>
-      <div id="editor-pending-box"></div>
+    <div class="drawer-tabs" id="drawer-tabs">
+      <button class="drawer-tab active" data-tab="map">🗺️ Mapa</button>
+      <button class="drawer-tab" data-tab="routines">⚡ Rutiny</button>
+      <button class="drawer-tab" data-tab="control">🕹️ Ovládání</button>
+      <button class="drawer-tab" data-tab="maintenance">🔧 Údržba</button>
     </div>
 
-    <div class="drawer-card">
-      <h3>2. Uložené zóny a zdi na tomto patře</h3>
-      <div style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;">
-        Kliknutím na řádek zónu v mapě rozsvítíte žlutě, tlačítkem 🗑️ ji smažete:
+    <div class="drawer-pane active" data-pane="map">
+      <div class="drawer-card">
+        <h3>1. Kreslení do mapy</h3>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
+          Zvolte nástroj a tažením v mapě nakreslete novou zónu, zeď nebo dělicí čáru místnosti:
+        </div>
+        <div class="tool-grid" id="editor-tools">
+          <button class="drawer-btn" data-etool="nogo">🚫 + No-Go zóna</button>
+          <button class="drawer-btn" data-etool="nomop">💧 + No-Mop zóna</button>
+          <button class="drawer-btn" data-etool="wall">🧱 + Virtuální zeď</button>
+          <button class="drawer-btn" data-etool="split">✂️ Rozdělit místnost</button>
+        </div>
+        <div id="editor-pending-box"></div>
       </div>
-      <div id="restrictions-list"></div>
-      <button id="btn-save-restrictions" class="warn-full-btn" style="display:none;">
-        💾 Uložit změny zón do vysavače (save_map)
-      </button>
+
+      <div class="drawer-card">
+        <h3>2. Uložené zóny a zdi na tomto patře</h3>
+        <div style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;">
+          Kliknutím na řádek zónu v mapě rozsvítíte žlutě, tlačítkem 🗑️ ji smažete:
+        </div>
+        <div id="restrictions-list"></div>
+        <button id="btn-save-restrictions" class="warn-full-btn" style="display:none;">
+          💾 Uložit změny zón do vysavače (save_map)
+        </button>
+      </div>
+
+      <div class="drawer-card">
+        <h3>3. Sloučení místností</h3>
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">
+          V režimu <strong>Místnosti</strong> vyberte na mapě 2 sousední místnosti a klikněte zde:
+        </div>
+        <button id="btn-merge-rooms" class="drawer-btn" style="width:100%;">
+          🔗 Sloučit 2 vybrané místnosti (merge_segment)
+        </button>
+      </div>
+
+      <div class="drawer-card">
+        <h3>4. Názvy patra a místností</h3>
+        <div class="rename-row">
+          <input id="rename-floor-input" class="drawer-input" type="text" placeholder="Název patra..." />
+          <button id="btn-rename-floor" class="primary-sm">💾 Patro</button>
+        </div>
+        <div id="rename-rooms-list"></div>
+      </div>
+
+      <div class="drawer-card">
+        <h3>5. Správa pater &amp; Rychlé akce</h3>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button id="btn-locate-vac" class="drawer-btn">🔊 Kde jsi? (Zvuková lokalizace)</button>
+          <button id="btn-new-mapping" class="drawer-btn">🗺️ Spustit mapování nového patra</button>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <button id="btn-delete-floor" class="danger-sm" style="flex:1;padding:7px;">🗑️ Smazat patro</button>
+            <button id="btn-reset-map" class="danger-sm" style="flex:1;padding:7px;">⚠️ Reset mapy</button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="drawer-card">
-      <h3>3. Sloučení místností</h3>
-      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">
-        V režimu <strong>Místnosti</strong> vyberte na mapě 2 sousední místnosti a klikněte zde:
+    <div class="drawer-pane" data-pane="routines">
+      <div class="drawer-card">
+        <h3>Rychlé rutiny (Presets)</h3>
+        <div id="presets-list" style="margin-bottom:8px;"></div>
+        <div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;">
+          Uložit aktuálně zvolený režim (patro / vybrané místnosti / zónu):
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <input id="preset-name-input" class="drawer-input" type="text" placeholder="Název rutiny (např. Kuchyně po vaření)" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <select id="preset-fan-select" class="drawer-select">
+              <option value="">Výchozí výkon</option>
+              <option value="101">Tichý (101)</option>
+              <option value="102">Vyvážený (102)</option>
+              <option value="103">Turbo (103)</option>
+              <option value="104">Max (104)</option>
+              <option value="105">Jemný (105)</option>
+            </select>
+            <select id="preset-repeat-select" class="drawer-select">
+              <option value="1">1× průjezd</option>
+              <option value="2">2× průjezdy</option>
+              <option value="3">3× průjezdy</option>
+            </select>
+          </div>
+          <button id="btn-save-preset" class="primary-sm" style="width:100%;">💾 Uložit jako rutinu</button>
+        </div>
       </div>
-      <button id="btn-merge-rooms" class="drawer-btn" style="width:100%;">
-        🔗 Sloučit 2 vybrané místnosti (merge_segment)
-      </button>
+
+      <div class="drawer-card">
+        <h3>Plánované časovače ve vysavači</h3>
+        <div id="timers-list" style="margin-bottom:8px;"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <input id="timer-time-input" class="drawer-input" type="time" value="09:00" />
+            <select id="timer-scope-select" class="drawer-select">
+              <option value="full">Celé patro</option>
+              <option value="rooms">Vybrané místnosti</option>
+            </select>
+          </div>
+          <div class="day-pills" id="timer-days">
+            <button type="button" class="day-pill active" data-day="1">Po</button>
+            <button type="button" class="day-pill active" data-day="2">Út</button>
+            <button type="button" class="day-pill active" data-day="3">St</button>
+            <button type="button" class="day-pill active" data-day="4">Čt</button>
+            <button type="button" class="day-pill active" data-day="5">Pá</button>
+            <button type="button" class="day-pill" data-day="6">So</button>
+            <button type="button" class="day-pill" data-day="0">Ne</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <select id="timer-fan-select" class="drawer-select">
+              <option value="">Aktuální sání</option>
+              <option value="101">Tichý (101)</option>
+              <option value="102">Vyvážený (102)</option>
+              <option value="103">Turbo (103)</option>
+              <option value="104">Max (104)</option>
+            </select>
+            <select id="timer-repeat-select" class="drawer-select">
+              <option value="1">1× průjezd</option>
+              <option value="2">2× průjezdy</option>
+              <option value="3">3× průjezdy</option>
+            </select>
+          </div>
+          <button id="btn-add-timer" class="primary-sm" style="width:100%;">⏰ Přidat časovač do vysavače</button>
+        </div>
+      </div>
     </div>
 
-    <div class="drawer-card">
-      <h3>4. Správa pater & Rychlé akce</h3>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <button id="btn-locate-vac" class="drawer-btn">🔊 Kde jsi? (Zvuková lokalizace)</button>
-        <button id="btn-new-mapping" class="drawer-btn">🗺️ Spustit mapování nového patra</button>
-        <div style="display:flex;gap:6px;margin-top:4px;">
-          <button id="btn-delete-floor" class="danger-sm" style="flex:1;padding:7px;">🗑️ Smazat patro</button>
-          <button id="btn-reset-map" class="danger-sm" style="flex:1;padding:7px;">⚠️ Reset mapy</button>
+    <div class="drawer-pane" data-pane="control">
+      <div class="drawer-card">
+        <h3>Ruční řízení vysavače (Joystick / D-pad)</h3>
+        <div style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;">
+          Užitečné např. pro vyjetí zpod nábytku nebo k odpadkovému koši:
+        </div>
+        <button id="btn-rc-toggle" class="drawer-btn" style="width:100%;">🕹️ Spustit ruční řízení</button>
+        <div class="dpad-grid">
+          <div></div>
+          <button class="dpad-btn" id="rc-fwd" title="Vpřed">▲</button>
+          <div></div>
+          <button class="dpad-btn" id="rc-left" title="Otočit doleva">◄</button>
+          <button class="dpad-btn" id="rc-stop" title="Zastavit">■</button>
+          <button class="dpad-btn" id="rc-right" title="Otočit doprava">►</button>
+          <div></div>
+          <button class="dpad-btn" id="rc-back" title="Dozadu">▼</button>
+          <div></div>
+        </div>
+        <button id="btn-locate-ctrl" class="drawer-btn" style="width:100%;margin-top:8px;">🔊 Kde jsi? (Zvuková lokalizace)</button>
+      </div>
+    </div>
+
+    <div class="drawer-pane" data-pane="maintenance">
+      <div class="drawer-card">
+        <h3>Spotřební materiál</h3>
+        <div id="consumables-list">
+          <div style="font-size:0.78rem;color:var(--muted);">Načítám údaje údržby...</div>
+        </div>
+      </div>
+      <div class="drawer-card">
+        <h3>Poslední úklidy &amp; Statistiky</h3>
+        <div id="history-summary" style="font-size:0.78rem;color:var(--accent);margin-bottom:8px;"></div>
+        <div id="history-list">
+          <div style="font-size:0.78rem;color:var(--muted);">Načítám historii úklidů...</div>
         </div>
       </div>
     </div>
@@ -839,6 +1157,23 @@ def generate_interactive_map_html(
     let isPointerDragging = false;
     let selectedRestriction = null;
     let restrictionsDirty = false;
+    let viewScale = 1.0;
+    let viewPanX = 0;
+    let viewPanY = 0;
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartScale = 1.0;
+    let panStartPt = null;
+    let panMoved = false;
+    let rcActive = false;
+    let rcSeqnum = 1;
+    let liveAppState = {{
+      consumables: [],
+      clean_summary: {{ clean_count: 0, clean_area_m2: 0, clean_time_hours: 0 }},
+      recent_records: [],
+      timers: [],
+      presets: [],
+    }};
     let liveVacuumState = {{
       isCleaning: false,
       isPaused: false,
@@ -864,6 +1199,19 @@ def generate_interactive_map_html(
     const restrictionsListEl = document.getElementById("restrictions-list");
     const btnSaveRestrictions = document.getElementById("btn-save-restrictions");
     const editorPendingBox = document.getElementById("editor-pending-box");
+    const sequenceBarEl = document.getElementById("sequence-bar");
+
+    document.getElementById("btn-ha-info").onclick = () => {{
+      try {{
+        if (window.parent && window.parent !== window) {{
+          window.parent.postMessage(
+            {{ type: "local_roborock_open_native_more_info", entityId: VACUUM_ENTITY_ID }},
+            "*"
+          );
+          return;
+        }}
+      }} catch (e) {{}}
+    }};
 
     // Back button closes overlay modal or returns to previous Home Assistant screen
     document.getElementById("btn-back").onclick = () => {{
@@ -1150,10 +1498,11 @@ def generate_interactive_map_html(
         document.getElementById("empty-map-card").style.display = "block";
         document.getElementById("btn-empty-fetch").onclick = async () => {{
           showToast("Stahuji první mapu z vysavače...");
-          const ok = await callHaService("local_roborock", "refresh_map", {{}});
+          const ok = await callHaService("local_roborock", "refresh_map", {{ entity_id: VACUUM_ENTITY_ID }});
           if (ok) setTimeout(reloadMapUi, 2500);
         }};
         pollLiveVacuumState();
+        fetchLocalRoborockState();
         setInterval(pollLiveVacuumState, 3000);
         return;
       }}
@@ -1167,7 +1516,311 @@ def generate_interactive_map_html(
       }}
       loadFloor(currentSlot);
       pollLiveVacuumState();
+      fetchLocalRoborockState();
       setInterval(pollLiveVacuumState, 3000);
+    }}
+
+    function applyCanvasTransform() {{
+      viewScale = Math.max(1.0, Math.min(4.0, viewScale));
+      if (viewScale <= 1.02) {{
+        viewScale = 1.0;
+        viewPanX = 0;
+        viewPanY = 0;
+      }}
+      canvas.style.transformOrigin = "center center";
+      canvas.style.transform = `translate(${{viewPanX}}px, ${{viewPanY}}px) scale(${{viewScale}})`;
+    }}
+
+    function resetCanvasView() {{
+      viewScale = 1.0;
+      viewPanX = 0;
+      viewPanY = 0;
+      applyCanvasTransform();
+    }}
+
+    function renderSequenceBar() {{
+      if (!sequenceBarEl) return;
+      if (selectedRooms.length === 0) {{
+        sequenceBarEl.style.display = "none";
+        sequenceBarEl.innerHTML = "";
+        return;
+      }}
+      const f = FLOORS[currentSlot];
+      sequenceBarEl.style.display = "flex";
+      sequenceBarEl.innerHTML = "";
+      selectedRooms.forEach((segId, idx) => {{
+        if (idx > 0) {{
+          const arr = document.createElement("span");
+          arr.className = "seq-arrow";
+          arr.textContent = "→";
+          sequenceBarEl.appendChild(arr);
+        }}
+        const r = f && f.rooms ? f.rooms[String(segId)] : null;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "seq-chip";
+        const num = document.createElement("span");
+        num.className = "seq-num";
+        num.textContent = String(idx + 1);
+        const lbl = document.createElement("span");
+        lbl.textContent = `${{r ? r.name : "Místnost " + segId}} ✕`;
+        chip.appendChild(num);
+        chip.appendChild(lbl);
+        chip.onclick = () => {{
+          selectedRooms.splice(idx, 1);
+          renderCanvas();
+          updateBottomBarLabels();
+        }};
+        sequenceBarEl.appendChild(chip);
+      }});
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "danger-sm";
+      clearBtn.textContent = "Zrušit vše";
+      clearBtn.onclick = () => {{
+        selectedRooms = [];
+        renderCanvas();
+        updateBottomBarLabels();
+      }};
+      sequenceBarEl.appendChild(clearBtn);
+    }}
+
+    function renderRenameTab() {{
+      const f = FLOORS[currentSlot];
+      const floorInput = document.getElementById("rename-floor-input");
+      const listEl = document.getElementById("rename-rooms-list");
+      if (!f || !floorInput || !listEl) return;
+      floorInput.value = f.name || "";
+      listEl.innerHTML = "";
+      Object.values(f.rooms || {{}}).forEach((r) => {{
+        const row = document.createElement("div");
+        row.className = "rename-row";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "drawer-input";
+        inp.value = r.name || "";
+        inp.placeholder = `Místnost ${{r.id}}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "primary-sm";
+        btn.textContent = "💾";
+        btn.title = `Uložit název místnosti ID ${{r.id}}`;
+        btn.onclick = async () => {{
+          const newName = inp.value.trim();
+          if (!newName) return;
+          const ok = await callHaService("local_roborock", "rename_room", {{
+            entity_id: VACUUM_ENTITY_ID,
+            floor: parseInt(currentSlot, 10),
+            segment_id: r.id,
+            name: newName,
+          }});
+          if (ok) {{
+            r.name = newName;
+            renderCanvas();
+            renderSequenceBar();
+            showToast(`Místnost přejmenována na "${{newName}}"`);
+          }}
+        }};
+        row.appendChild(inp);
+        row.appendChild(btn);
+        listEl.appendChild(row);
+      }});
+    }}
+
+    const CONSUMABLE_LABELS = {{
+      main_brush_work_time: "Hlavní kartáč (300 h)",
+      side_brush_work_time: "Boční kartáč (200 h)",
+      filter_work_time: "HEPA filtr (150 h)",
+      filter_element_work_time: "Vodní filtr mopu (100 h)",
+      sensor_dirty_time: "Čištění senzorů (30 h)",
+    }};
+
+    function renderMaintenanceTab() {{
+      const consEl = document.getElementById("consumables-list");
+      const sumEl = document.getElementById("history-summary");
+      const histEl = document.getElementById("history-list");
+      if (!consEl || !sumEl || !histEl) return;
+
+      const items = liveAppState.consumables || [];
+      if (items.length === 0) {{
+        consEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Žádná data spotřebního materiálu.</div>`;
+      }} else {{
+        consEl.innerHTML = "";
+        items.forEach((c) => {{
+          const pct = Math.max(0, Math.min(100, Number(c.remaining_percent || 0)));
+          const color = pct > 35 ? "#10b981" : (pct > 15 ? "#f59e0b" : "#ef4444");
+          const card = document.createElement("div");
+          card.className = "cons-card";
+          const top = document.createElement("div");
+          top.className = "cons-top";
+          const lbl = document.createElement("span");
+          lbl.textContent = `${{CONSUMABLE_LABELS[c.key] || c.key}} · ${{c.remaining_hours}} h (${{pct}} %)`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "danger-sm";
+          btn.textContent = "↺ Reset";
+          btn.onclick = async () => {{
+            if (!confirm(`Vynulovat počitadlo "${{CONSUMABLE_LABELS[c.key] || c.key}}"?`)) return;
+            const ok = await callHaService("local_roborock", "reset_consumable", {{
+              entity_id: VACUUM_ENTITY_ID,
+              consumable: c.key,
+            }});
+            if (ok) {{
+              showToast("Počitadlo údržby vynulováno.");
+              setTimeout(fetchLocalRoborockState, 800);
+            }}
+          }};
+          top.appendChild(lbl);
+          top.appendChild(btn);
+          const bg = document.createElement("div");
+          bg.className = "cons-bar-bg";
+          const fill = document.createElement("div");
+          fill.className = "cons-bar-fill";
+          fill.style.width = `${{pct}}%`;
+          fill.style.background = color;
+          bg.appendChild(fill);
+          card.appendChild(top);
+          card.appendChild(bg);
+          consEl.appendChild(card);
+        }});
+      }}
+
+      const cs = liveAppState.clean_summary || {{}};
+      sumEl.textContent = `Celkem: ${{cs.clean_count || 0}} úklidů · ${{cs.clean_area_m2 || 0}} m² · ${{cs.clean_time_hours || 0}} h`;
+      const recs = liveAppState.recent_records || [];
+      if (recs.length === 0) {{
+        histEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Zatím bez záznamů úklidu.</div>`;
+      }} else {{
+        histEl.innerHTML = "";
+        recs.forEach((rec) => {{
+          const dt = rec.start_timestamp ? new Date(rec.start_timestamp * 1000).toLocaleString("cs-CZ") : "—";
+          const row = document.createElement("div");
+          row.className = "hist-row";
+          const left = document.createElement("span");
+          left.textContent = dt;
+          const right = document.createElement("span");
+          right.textContent = `${{rec.area_m2}} m² · ${{rec.duration_min}} min · ${{rec.completed ? "✓" : "⚠️"}}`;
+          row.appendChild(left);
+          row.appendChild(right);
+          histEl.appendChild(row);
+        }});
+      }}
+    }}
+
+    function renderRoutinesTab() {{
+      const pEl = document.getElementById("presets-list");
+      const tEl = document.getElementById("timers-list");
+      if (!pEl || !tEl) return;
+
+      const presets = liveAppState.presets || [];
+      if (presets.length === 0) {{
+        pEl.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);">Zatím žádné uložené rutiny.</div>`;
+      }} else {{
+        pEl.innerHTML = "";
+        presets.forEach((p) => {{
+          const row = document.createElement("div");
+          row.className = "zone-item";
+          const info = document.createElement("span");
+          info.textContent = `${{p.name}} (Patro ${{p.floor_slot}}, ${{p.mode}}, ${{p.repeat}}×)`;
+          const acts = document.createElement("div");
+          acts.style.display = "flex";
+          acts.style.gap = "4px";
+          const runB = document.createElement("button");
+          runB.type = "button";
+          runB.className = "primary-sm";
+          runB.textContent = "▶";
+          runB.onclick = async () => {{
+            const ok = await callHaService("local_roborock", "run_preset", {{
+              entity_id: VACUUM_ENTITY_ID,
+              preset_id: p.preset_id,
+            }});
+            if (ok) showToast(`Spouštím rutinu "${{p.name}}"`);
+          }};
+          const delB = document.createElement("button");
+          delB.type = "button";
+          delB.className = "danger-sm";
+          delB.textContent = "🗑️";
+          delB.onclick = async () => {{
+            const ok = await callHaService("local_roborock", "delete_preset", {{
+              entity_id: VACUUM_ENTITY_ID,
+              preset_id: p.preset_id,
+            }});
+            if (ok) setTimeout(fetchLocalRoborockState, 500);
+          }};
+          acts.appendChild(runB);
+          acts.appendChild(delB);
+          row.appendChild(info);
+          row.appendChild(acts);
+          pEl.appendChild(row);
+        }});
+      }}
+
+      const timers = liveAppState.timers || [];
+      if (timers.length === 0) {{
+        tEl.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);">Ve vysavači nejsou žádné časovače.</div>`;
+      }} else {{
+        tEl.innerHTML = "";
+        timers.forEach((t) => {{
+          const row = document.createElement("div");
+          row.className = "zone-item";
+          const info = document.createElement("span");
+          const segLabel = (t.segments && t.segments.length) ? ` · Místnosti [${{t.segments.join(",")}}]` : "";
+          info.textContent = `${{t.cron}}${{segLabel}} (${{t.repeat || 1}}×)`;
+          const acts = document.createElement("div");
+          acts.style.display = "flex";
+          acts.style.gap = "4px";
+          const togB = document.createElement("button");
+          togB.type = "button";
+          togB.className = "primary-sm";
+          togB.textContent = t.enabled ? "✓ Zap" : "Vyp";
+          togB.onclick = async () => {{
+            const ok = await callHaService("local_roborock", "toggle_timer", {{
+              entity_id: VACUUM_ENTITY_ID,
+              timer_id: t.timer_id,
+              enabled: !t.enabled,
+            }});
+            if (ok) setTimeout(fetchLocalRoborockState, 600);
+          }};
+          const delB = document.createElement("button");
+          delB.type = "button";
+          delB.className = "danger-sm";
+          delB.textContent = "🗑️";
+          delB.onclick = async () => {{
+            const ok = await callHaService("local_roborock", "delete_timer", {{
+              entity_id: VACUUM_ENTITY_ID,
+              timer_id: t.timer_id,
+            }});
+            if (ok) setTimeout(fetchLocalRoborockState, 600);
+          }};
+          acts.appendChild(togB);
+          acts.appendChild(delB);
+          row.appendChild(info);
+          row.appendChild(acts);
+          tEl.appendChild(row);
+        }});
+      }}
+    }}
+
+    async function fetchLocalRoborockState() {{
+      const url = `/api/local_roborock/state?entity_id=${{encodeURIComponent(VACUUM_ENTITY_ID)}}&t=${{Date.now()}}`;
+      try {{
+        const parentHass = getParentHass();
+        let resp;
+        if (parentHass && typeof parentHass.fetchWithAuth === "function") {{
+          resp = await parentHass.fetchWithAuth(url, {{ cache: "no-store" }});
+        }} else {{
+          const token = getHaAccessToken();
+          if (!token) return;
+          resp = await fetch(`${{getHaOrigin()}}${{url}}`, {{
+            headers: {{ "Authorization": `Bearer ${{token}}` }},
+            cache: "no-store",
+          }});
+        }}
+        if (!resp.ok) return;
+        liveAppState = await resp.json();
+        renderMaintenanceTab();
+        renderRoutinesTab();
+      }} catch (e) {{}}
     }}
 
     function loadFloor(slot) {{
@@ -1193,11 +1846,14 @@ def generate_interactive_map_html(
       canvas.height = f.crop_h * f.scale;
       baseImg.onload = () => {{ renderCanvas(); }};
       baseImg.src = f.image_b64;
+      resetCanvasView();
       renderRestrictionsList();
+      renderRenameTab();
       updateBottomBarLabels();
     }}
 
     function updateBottomBarLabels() {{
+      renderSequenceBar();
       dockLabel.textContent = liveVacuumState.isDocked ? "Nabito" : "Do doku";
       if (liveVacuumState.isCleaning) {{
         cleanBtn.classList.add("cleaning");
@@ -1560,7 +2216,14 @@ def generate_interactive_map_html(
         btn.textContent = `✂️ Rozdělit místnost ID ${{hitSeg}} podle čáry`;
         btn.onclick = async () => {{
           if (confirm(`Rozdělit místnost ID ${{hitSeg}} podle nakreslené čáry?`)) {{
-            await callHaService("local_roborock", "split_room", {{ segment_id: hitSeg, x1, y1, x2, y2 }});
+            await callHaService("local_roborock", "split_room", {{
+              entity_id: VACUUM_ENTITY_ID,
+              segment_id: hitSeg,
+              x1,
+              y1,
+              x2,
+              y2,
+            }});
             dragStart = null; dragCurrent = null;
             editorPendingBox.innerHTML = "";
           }}
@@ -1569,7 +2232,7 @@ def generate_interactive_map_html(
       }}
     }}
 
-    // --- Unified PointerEvents (fixes instant tap on Mobile & eliminates double-fire / grey flash) ---
+    // --- Unified PointerEvents + Pinch-to-Zoom & Pan ---
     function getFullMapPx(clientX, clientY) {{
       const f = FLOORS[currentSlot];
       const rect = canvas.getBoundingClientRect();
@@ -1580,26 +2243,75 @@ def generate_interactive_map_html(
       return [croppedPx + f.crop_x, croppedPy + f.crop_y];
     }}
 
+    function getPointerDistance(p1, p2) {{
+      return Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+    }}
+
+    document.querySelector(".map-viewport").addEventListener(
+      "wheel",
+      (e) => {{
+        if (!FLOORS[currentSlot]) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        viewScale *= factor;
+        applyCanvasTransform();
+      }},
+      {{ passive: false }}
+    );
+
+    document.getElementById("btn-zoom-in").onclick = () => {{
+      viewScale *= 1.25;
+      applyCanvasTransform();
+    }};
+    document.getElementById("btn-zoom-out").onclick = () => {{
+      viewScale /= 1.25;
+      applyCanvasTransform();
+    }};
+    document.getElementById("btn-zoom-reset").onclick = () => {{
+      resetCanvasView();
+    }};
+
+    function toggleRoomAtPoint(px, py) {{
+      const f = FLOORS[currentSlot];
+      const segId = hitTestRoom(f, px, py);
+      if (segId === null) return;
+      if (currentMode === "full") {{
+        currentMode = "rooms";
+        document.querySelectorAll("#mode-pills .mode-pill").forEach(b => {{
+          b.classList.toggle("active", b.dataset.mode === "rooms");
+        }});
+      }}
+      const idx = selectedRooms.indexOf(segId);
+      if (idx !== -1) selectedRooms.splice(idx, 1);
+      else selectedRooms.push(segId);
+      renderCanvas();
+      updateBottomBarLabels();
+    }}
+
     canvas.addEventListener("pointerdown", (e) => {{
       e.preventDefault();
-      const f = FLOORS[currentSlot];
-      const [px, py] = getFullMapPx(e.clientX, e.clientY);
+      activePointers.set(e.pointerId, {{ clientX: e.clientX, clientY: e.clientY }});
       document.getElementById("fan-popover").classList.remove("open");
 
+      if (activePointers.size === 2) {{
+        isPointerDragging = false;
+        panStartPt = null;
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = getPointerDistance(pts[0], pts[1]);
+        pinchStartScale = viewScale;
+        return;
+      }}
+
+      const f = FLOORS[currentSlot];
+      const [px, py] = getFullMapPx(e.clientX, e.clientY);
+
       if (currentMode === "full" || currentMode === "rooms") {{
-        const segId = hitTestRoom(f, px, py);
-        if (segId !== null) {{
-          if (currentMode === "full") {{
-            currentMode = "rooms";
-            document.querySelectorAll("#mode-pills .mode-pill").forEach(b => {{
-              b.classList.toggle("active", b.dataset.mode === "rooms");
-            }});
-          }}
-          const idx = selectedRooms.indexOf(segId);
-          if (idx !== -1) selectedRooms.splice(idx, 1);
-          else selectedRooms.push(segId);
-          renderCanvas();
-          updateBottomBarLabels();
+        if (viewScale > 1.05) {{
+          panStartPt = {{ x: e.clientX, y: e.clientY, origPanX: viewPanX, origPanY: viewPanY }};
+          panMoved = false;
+          try {{ canvas.setPointerCapture(e.pointerId); }} catch (err) {{}}
+        }} else {{
+          toggleRoomAtPoint(px, py);
         }}
       }} else if (currentMode === "goto") {{
         gotoPoint = pxToMm(f, px, py);
@@ -1615,6 +2327,27 @@ def generate_interactive_map_html(
     }});
 
     canvas.addEventListener("pointermove", (e) => {{
+      if (activePointers.has(e.pointerId)) {{
+        activePointers.set(e.pointerId, {{ clientX: e.clientX, clientY: e.clientY }});
+      }}
+      if (activePointers.size === 2 && pinchStartDist > 0) {{
+        e.preventDefault();
+        const pts = Array.from(activePointers.values());
+        const dist = getPointerDistance(pts[0], pts[1]);
+        viewScale = pinchStartScale * (dist / pinchStartDist);
+        applyCanvasTransform();
+        return;
+      }}
+      if (panStartPt) {{
+        e.preventDefault();
+        const dx = e.clientX - panStartPt.x;
+        const dy = e.clientY - panStartPt.y;
+        if (Math.hypot(dx, dy) > 8) panMoved = true;
+        viewPanX = panStartPt.origPanX + dx;
+        viewPanY = panStartPt.origPanY + dy;
+        applyCanvasTransform();
+        return;
+      }}
       if (!isPointerDragging || !dragStart) return;
       e.preventDefault();
       const [px, py] = getFullMapPx(e.clientX, e.clientY);
@@ -1623,7 +2356,21 @@ def generate_interactive_map_html(
       updateBottomBarLabels();
     }});
 
-    canvas.addEventListener("pointerup", (e) => {{
+    function handlePointerRelease(e) {{
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
+
+      if (panStartPt) {{
+        const wasMoved = panMoved;
+        panStartPt = null;
+        try {{ canvas.releasePointerCapture(e.pointerId); }} catch (err) {{}}
+        if (!wasMoved) {{
+          const [px, py] = getFullMapPx(e.clientX, e.clientY);
+          toggleRoomAtPoint(px, py);
+        }}
+        return;
+      }}
+
       if (!isPointerDragging) return;
       isPointerDragging = false;
       try {{ canvas.releasePointerCapture(e.pointerId); }} catch (err) {{}}
@@ -1632,7 +2379,10 @@ def generate_interactive_map_html(
         document.getElementById("editor-drawer").classList.add("open");
         document.getElementById("drawer-backdrop").classList.add("open");
       }}
-    }});
+    }}
+
+    canvas.addEventListener("pointerup", handlePointerRelease);
+    canvas.addEventListener("pointercancel", handlePointerRelease);
 
     // --- UI Controls Event Listeners ---
     function setMode(mode) {{
@@ -1724,7 +2474,11 @@ def generate_interactive_map_html(
           return;
         }}
         showToast(`Vysavač jede na bod [${{gotoPoint[0]}}, ${{gotoPoint[1]}}]...`);
-        await callHaService("local_roborock", "goto", {{ x: gotoPoint[0], y: gotoPoint[1] }});
+        await callHaService("local_roborock", "goto", {{
+          entity_id: VACUUM_ENTITY_ID,
+          x: gotoPoint[0],
+          y: gotoPoint[1],
+        }});
         return;
       }}
       if (currentMode === "rooms") {{
@@ -1734,6 +2488,7 @@ def generate_interactive_map_html(
         }}
         showToast(`Spouštím úklid vybraných místností (${{repeatCount}}×)...`);
         await callHaService("local_roborock", "clean_segments", {{
+          entity_id: VACUUM_ENTITY_ID,
           segments: selectedRooms,
           repeat: repeatCount,
         }});
@@ -1749,6 +2504,7 @@ def generate_interactive_map_html(
         const [x2, y2] = pxToMm(f, dragCurrent[0], dragCurrent[1]);
         showToast(`Spouštím zónový úklid (${{repeatCount}}×)...`);
         await callHaService("local_roborock", "clean_zone", {{
+          entity_id: VACUUM_ENTITY_ID,
           x1: Math.min(x1, x2),
           y1: Math.min(y1, y2),
           x2: Math.max(x1, x2),
@@ -1763,7 +2519,10 @@ def generate_interactive_map_html(
 
     document.getElementById("btn-quick-refresh").onclick = async () => {{
       showToast("Stahuji čerstvou mapu a trasu z vysavače...");
-      const ok = await callHaService("local_roborock", "refresh_map", {{ floor: parseInt(currentSlot, 10) }});
+      const ok = await callHaService("local_roborock", "refresh_map", {{
+        entity_id: VACUUM_ENTITY_ID,
+        floor: parseInt(currentSlot, 10),
+      }});
       if (ok) setTimeout(reloadMapUi, 2500);
     }};
 
@@ -1772,6 +2531,7 @@ def generate_interactive_map_html(
     document.getElementById("btn-open-editor").onclick = () => {{
       drawer.classList.add("open");
       backdrop.classList.add("open");
+      fetchLocalRoborockState();
     }};
     const closeDrawer = () => {{
       drawer.classList.remove("open");
@@ -1779,6 +2539,21 @@ def generate_interactive_map_html(
     }};
     document.getElementById("btn-close-editor").onclick = closeDrawer;
     backdrop.onclick = closeDrawer;
+
+    document.querySelectorAll("#drawer-tabs .drawer-tab").forEach(tabBtn => {{
+      tabBtn.onclick = () => {{
+        const target = tabBtn.dataset.tab;
+        document.querySelectorAll("#drawer-tabs .drawer-tab").forEach(b => {{
+          b.classList.toggle("active", b.dataset.tab === target);
+        }});
+        document.querySelectorAll("#editor-drawer .drawer-pane").forEach(p => {{
+          p.classList.toggle("active", p.dataset.pane === target);
+        }});
+        if (target === "routines" || target === "maintenance") {{
+          fetchLocalRoborockState();
+        }}
+      }};
+    }});
 
     document.querySelectorAll("#editor-tools .drawer-btn").forEach(btn => {{
       btn.onclick = () => {{
@@ -1794,6 +2569,7 @@ def generate_interactive_map_html(
       if (!confirm(`Uložit změny zón (${{f.forbidden_zones.length}} No-Go, ${{f.no_mop_zones.length}} No-Mop, ${{f.virtual_walls.length}} zdí) do vysavače?`)) return;
       showToast("Ukládám zóny do vysavače (save_map)...");
       const ok = await callHaService("local_roborock", "set_map_restrictions", {{
+        entity_id: VACUUM_ENTITY_ID,
         virtual_walls: f.virtual_walls,
         forbidden_zones: f.forbidden_zones,
         no_mop_zones: f.no_mop_zones,
@@ -1812,29 +2588,171 @@ def generate_interactive_map_html(
       }}
       if (!confirm(`Opravdu sloučit místnosti ID ${{selectedRooms[0]}} a ID ${{selectedRooms[1]}} do jedné?`)) return;
       await callHaService("local_roborock", "merge_rooms", {{
+        entity_id: VACUUM_ENTITY_ID,
         segment_a: selectedRooms[0],
         segment_b: selectedRooms[1],
       }});
     }};
 
+    document.getElementById("btn-rename-floor").onclick = async () => {{
+      const f = FLOORS[currentSlot];
+      const inp = document.getElementById("rename-floor-input");
+      const newName = inp ? inp.value.trim() : "";
+      if (!f || !newName) return;
+      const ok = await callHaService("local_roborock", "rename_floor", {{
+        entity_id: VACUUM_ENTITY_ID,
+        floor: parseInt(currentSlot, 10),
+        name: newName,
+      }});
+      if (ok) {{
+        f.name = newName;
+        const opt = floorSelect.querySelector(`option[value="${{currentSlot}}"]`);
+        if (opt) opt.textContent = newName;
+        showToast(`Patro přejmenováno na "${{newName}}"`);
+      }}
+    }};
+
+    document.getElementById("btn-save-preset").onclick = async () => {{
+      const nameInp = document.getElementById("preset-name-input");
+      const name = nameInp ? nameInp.value.trim() : "";
+      if (!name) {{
+        showToast("Zadejte název rutiny.", true);
+        return;
+      }}
+      const fanRaw = document.getElementById("preset-fan-select").value;
+      const repRaw = parseInt(document.getElementById("preset-repeat-select").value || "1", 10);
+      let mode = "full";
+      let segments = [];
+      let zone = null;
+      if (selectedRooms.length > 0 || currentMode === "rooms") {{
+        if (selectedRooms.length === 0) {{
+          showToast("Vyberte na mapě alespoň jednu místnost.", true);
+          return;
+        }}
+        mode = "rooms";
+        segments = [...selectedRooms];
+      }} else if (currentMode === "zone" && dragStart && dragCurrent) {{
+        const f = FLOORS[currentSlot];
+        const [x1, y1] = pxToMm(f, dragStart[0], dragStart[1]);
+        const [x2, y2] = pxToMm(f, dragCurrent[0], dragCurrent[1]);
+        mode = "zone";
+        zone = [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+      }}
+      const ok = await callHaService("local_roborock", "save_preset", {{
+        entity_id: VACUUM_ENTITY_ID,
+        name,
+        floor: parseInt(currentSlot, 10),
+        mode,
+        segments,
+        zone,
+        fan_power: fanRaw ? parseInt(fanRaw, 10) : null,
+        repeat: repRaw,
+      }});
+      if (ok) {{
+        nameInp.value = "";
+        showToast(`Rutina "${{name}}" uložena.`);
+        setTimeout(fetchLocalRoborockState, 500);
+      }}
+    }};
+
+    document.querySelectorAll("#timer-days .day-pill").forEach(pill => {{
+      pill.onclick = () => pill.classList.toggle("active");
+    }});
+
+    document.getElementById("btn-add-timer").onclick = async () => {{
+      const timeVal = document.getElementById("timer-time-input").value || "09:00";
+      const [hh, mm] = timeVal.split(":");
+      const activeDays = Array.from(document.querySelectorAll("#timer-days .day-pill.active"))
+        .map(el => el.dataset.day);
+      const dayPart = activeDays.length > 0 && activeDays.length < 7 ? activeDays.join(",") : "*";
+      const cron = `${{parseInt(mm || "0", 10)}} ${{parseInt(hh || "9", 10)}} * * ${{dayPart}}`;
+      const scope = document.getElementById("timer-scope-select").value;
+      if (scope === "rooms" && selectedRooms.length === 0) {{
+        showToast("Vyberte na mapě místnosti pro časovač.", true);
+        return;
+      }}
+      const fanRaw = document.getElementById("timer-fan-select").value;
+      const repRaw = parseInt(document.getElementById("timer-repeat-select").value || "1", 10);
+      const ok = await callHaService("local_roborock", "add_timer", {{
+        entity_id: VACUUM_ENTITY_ID,
+        cron,
+        fan_power: fanRaw ? parseInt(fanRaw, 10) : null,
+        segments: scope === "rooms" ? selectedRooms : null,
+        repeat: repRaw,
+      }});
+      if (ok) {{
+        showToast("Časovač uložen do vysavače.");
+        setTimeout(fetchLocalRoborockState, 700);
+      }}
+    }};
+
+    const rcToggleBtn = document.getElementById("btn-rc-toggle");
+    rcToggleBtn.onclick = async () => {{
+      if (!rcActive) {{
+        const ok = await callHaService("local_roborock", "remote_control_start", {{ entity_id: VACUUM_ENTITY_ID }});
+        if (ok) {{
+          rcActive = true;
+          rcToggleBtn.classList.add("active");
+          rcToggleBtn.textContent = "⏹️ Ukončit ruční řízení";
+          showToast("Ruční řízení spuštěno.");
+        }}
+      }} else {{
+        await callHaService("local_roborock", "remote_control_end", {{ entity_id: VACUUM_ENTITY_ID }});
+        rcActive = false;
+        rcToggleBtn.classList.remove("active");
+        rcToggleBtn.textContent = "🕹️ Spustit ruční řízení";
+        showToast("Ruční řízení ukončeno.");
+      }}
+    }};
+
+    async function sendRcStep(velocity, omega) {{
+      if (!rcActive) {{
+        const started = await callHaService("local_roborock", "remote_control_start", {{ entity_id: VACUUM_ENTITY_ID }});
+        if (!started) return;
+        rcActive = true;
+        rcToggleBtn.classList.add("active");
+        rcToggleBtn.textContent = "⏹️ Ukončit ruční řízení";
+      }}
+      rcSeqnum += 1;
+      await callHaService("local_roborock", "remote_control_move", {{
+        entity_id: VACUUM_ENTITY_ID,
+        velocity,
+        omega,
+        duration_ms: 1200,
+        seqnum: rcSeqnum,
+      }});
+    }}
+
+    document.getElementById("rc-fwd").onclick = () => sendRcStep(0.25, 0.0);
+    document.getElementById("rc-back").onclick = () => sendRcStep(-0.2, 0.0);
+    document.getElementById("rc-left").onclick = () => sendRcStep(0.0, 1.5);
+    document.getElementById("rc-right").onclick = () => sendRcStep(0.0, -1.5);
+    document.getElementById("rc-stop").onclick = () => sendRcStep(0.0, 0.0);
+
     document.getElementById("btn-locate-vac").onclick = () => {{
+      callHaService("vacuum", "locate", {{ entity_id: VACUUM_ENTITY_ID }});
+    }};
+    document.getElementById("btn-locate-ctrl").onclick = () => {{
       callHaService("vacuum", "locate", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     document.getElementById("btn-new-mapping").onclick = async () => {{
       if (!confirm("Spustit průzkum a mapování nového patra?")) return;
-      await callHaService("local_roborock", "start_new_floor_mapping", {{}});
+      await callHaService("local_roborock", "start_new_floor_mapping", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     document.getElementById("btn-delete-floor").onclick = async () => {{
       const f = FLOORS[currentSlot];
       if (!confirm(`POZOR: Trvale smazat mapu patra ${{f.name}} (Slot ${{currentSlot}})?`)) return;
-      await callHaService("local_roborock", "delete_floor_map", {{ floor: parseInt(currentSlot, 10) }});
+      await callHaService("local_roborock", "delete_floor_map", {{
+        entity_id: VACUUM_ENTITY_ID,
+        floor: parseInt(currentSlot, 10),
+      }});
     }};
 
     document.getElementById("btn-reset-map").onclick = async () => {{
       if (!confirm("POZOR: Vyresetovat aktuální mapu ve vysavači?")) return;
-      await callHaService("local_roborock", "reset_active_map", {{}});
+      await callHaService("local_roborock", "reset_active_map", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     initApp();

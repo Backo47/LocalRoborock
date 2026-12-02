@@ -188,6 +188,16 @@ SENSOR_SPECS: tuple[RoborockSensorSpec, ...] = (
         value_fn=lambda d: d.consumables.remaining_hours("filter_work_time"),
     ),
     RoborockSensorSpec(
+        key="filter_element_left",
+        name="Water Filter Remaining",
+        icon="mdi:water-check-outline",
+        unit=UnitOfTime.HOURS,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: d.consumables.remaining_hours("filter_element_work_time"),
+    ),
+    RoborockSensorSpec(
         key="sensor_left",
         name="Sensors Clean Remaining",
         icon="mdi:eye-outline",

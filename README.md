@@ -20,18 +20,18 @@ Unlike generic cloud-dependent integrations, **LocalRoborock** executes all devi
   - **`vacuum`**: Full `StateVacuumEntity` (Start, Stop, Pause, Return to Dock, Spot Clean, Locate, Fan Speed: *Quiet, Balanced, Turbo, Max, Gentle*).
   - **`image`**: Live rendered floor map PNG (`image.roborock_s6_floor_map`) with room centroids, charger, robot position, and zone metadata.
   - **`select`**: Multi-floor map switcher (`0: Lower floor`, `1: Upper floor`, up to 4 floors).
-  - **`button`**: Dedicated 1-click cleaning buttons for every room across all floors (automatically switches the active floor map if needed), consumable reset buttons, locate, and map refresh.
-  - **`sensor` & `binary_sensor`**: 15 telemetry & diagnostic sensors (Battery, Status, Error descriptions, Current/Last/Total cleaned area in $\text{m}^2$, Cleaning duration, Main/Side brush, Filter & Sensor remaining hours, Wi-Fi RSSI) + *Mop Attached* (`water_box_status`) and *Cleaning Active* binary sensors.
+  - **`button`**: 1-click *Locate Vacuum*, *Refresh Floor Map*, and 5 consumable reset buttons (including *Water Filter*).
+  - **`sensor` & `binary_sensor`**: 16 telemetry & diagnostic sensors (Battery, Status, Error descriptions, Current/Last/Total cleaned area in $\text{m}^2$, Cleaning duration, Main/Side brush, HEPA & Water filter, Sensor clean remaining hours, Wi-Fi RSSI) + *Mop Attached* (`water_box_status`) and *Cleaning Active* binary sensors.
   - **`switch` & `number`**: *Carpet Boost*, *Status Indicator LED*, *Do Not Disturb (DND)* switches, and *Voice Volume* (`0–100%`) slider.
+  - **Options Flow & Multi-Vacuum Targeting**: Edit polling interval, tile popup toggle, and Xiaomi Cloud FDS keys via **Configure** in Home Assistant UI; all `local_roborock.*` services support standard Home Assistant `target` (`entity_id` / `device_id`) for multi-vacuum setups.
 - **Binary `.rrmap` Decoder & Hybrid Local Cache:**
   - Zero-dependency binary `RRMap` parser decoding all blocks (Charger, Raster Image + Room Segments `1..31`, Trajectory Path, Robot Pose, Virtual Walls, No-Go Zones, and No-Mop Zones).
   - Automatically discovers room segments directly from the map raster—even on floors where rooms were never named in the Xiaomi Cloud app!
-- **Interactive HTML5/Canvas Map UI & Non-Destructive Map Editor:**
-  - Served securely inside Home Assistant behind authentication via `/api/local_roborock/map` (and opens automatically when clicking the `local_roborock` vacuum tile) alongside the native `image.roborock_s6_floor_map` entity, with **1-click execution** inside Home Assistant.
-  - Click rooms to clean or **merge adjacent rooms** (`merge_segment`).
-  - Draw lines to **split rooms** (`split_segment`) or add **Virtual Walls**.
-  - Draw rectangles for **Zoned Cleaning**, **No-Go Zones**, and **No-Mop Zones**.
-  - Click existing No-Go / No-Mop zones to **highlight them in yellow**, replace them, or delete them with **`🗑️ Delete`**, backed by automatic timestamped JSON backups before every `save_map` commit.
+- **Interactive HTML5/Canvas Map UI, Native Lovelace Card & Full Vacuum Console:**
+  - Served securely inside Home Assistant behind authentication via `/api/local_roborock/map` and `/api/local_roborock/state` (automatically opens on clicking a `local_roborock` vacuum tile, with an `ⓘ` button to open the native Home Assistant entity dialog) and embeddable directly on dashboards via the native **`custom:local-roborock-map-card`** Lovelace card.
+  - **Zoom & Pan** (mouse wheel, pinch-to-zoom gestures, pan dragging, `+`/`−`/`⟲` controls) and **Cleaning Sequence (`① → ② → ③`)** chips showing exact room execution order.
+  - **Inline Room & Floor Renaming** (`rename_room`, `rename_floor`), **Room Merge/Split**, **Virtual Walls, No-Go & No-Mop Zones** backed by automatic timestamped JSON backups before every `save_map` commit.
+  - **Routines (Presets), Hardware Timers, Manual D-Pad Control & Maintenance UI**: Save 1-click multi-room/zone cleaning presets, manage built-in Roborock `get_timer`/`set_timer` schedules, steer manually via `app_rc_start`/`app_rc_move` D-pad, view recent cleaning history, and monitor/reset consumables directly in the slide-out drawer.
 
 ---
 
@@ -64,10 +64,16 @@ Unlike generic cloud-dependent integrations, **LocalRoborock** executes all devi
    - **Polling Interval:** `15` seconds (default)
    - *(Optional)* **Xiaomi Cloud session fields (`userId`, `serviceToken`, `ssecurity`, `country`)**: Only used when you press *Refresh Floor Map* to download a newly generated `.rrmap` file from Xiaomi FDS into the local disk cache.
 
-### Using the Interactive Map & Floor Map Image in Home Assistant
+### Using the Interactive Map, Native Lovelace Card & Options in Home Assistant
 
-- **Automatic Vacuum Tile Popup:** Clicking your `local_roborock` vacuum entity (`vacuum.roborock_s6`) in Home Assistant automatically opens the authenticated fullscreen interactive map and zone editor modal (powered by `/api/local_roborock/map` without exposing unauthenticated files under `/local/`).
-- **Dashboard Card:** Use the native `image.roborock_s6_floor_map` entity on any Picture / Tile card alongside `select.roborock_s6_active_floor_map`.
+- **Automatic Vacuum Tile Popup:** Clicking your `local_roborock` vacuum entity (`vacuum.roborock_s6`) in Home Assistant automatically opens the authenticated fullscreen interactive map, routines/timers drawer, D-pad remote control, and maintenance panel (with an `ⓘ` header button to jump to the native Home Assistant entity dialog). You can toggle this popup behavior anytime under **Settings → Devices & Services → Local Roborock S6 → Configure**.
+- **Native Dashboard Card (`custom:local-roborock-map-card`):** Add a **Manual** Lovelace card with:
+  ```yaml
+  type: custom:local-roborock-map-card
+  entity: vacuum.roborock_s6
+  height: 520px
+  ```
+- **Standard Image Entity:** The rendered floor map PNG is also always available via `image.roborock_s6_floor_map` alongside `select.roborock_s6_active_floor_map`.
 
 ---
 

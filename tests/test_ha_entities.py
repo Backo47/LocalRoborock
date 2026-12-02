@@ -1,11 +1,16 @@
 """Unit tests for Home Assistant Custom Component runtime, entities, and actions."""
 
 import asyncio
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from custom_components.local_roborock import _cleanup_legacy_www_files, _register_domain_services
+from custom_components.local_roborock import (
+    _cleanup_legacy_www_files,
+    _register_domain_services,
+    _resolve_coordinators_for_call,
+)
 from custom_components.local_roborock.binary_sensor import (
     RoborockCleaningActiveBinarySensor,
     RoborockMopAttachedBinarySensor,
@@ -15,14 +20,19 @@ from custom_components.local_roborock.button import (
     RoborockResetConsumableButton,
 )
 from custom_components.local_roborock.client import RoborockLocalClient
-from custom_components.local_roborock.const import API_MAP_URL, DOMAIN
+from custom_components.local_roborock.config_flow import (
+    LocalRoborockConfigFlow,
+    LocalRoborockOptionsFlow,
+)
+from custom_components.local_roborock.const import API_MAP_URL, API_STATE_URL, DOMAIN
 from custom_components.local_roborock.coordinator import (
     LocalRoborockRuntime,
     RoborockCoordinatorData,
 )
-from custom_components.local_roborock.http import LocalRoborockMapView
+from custom_components.local_roborock.http import LocalRoborockMapView, LocalRoborockStateView
 from custom_components.local_roborock.image import RoborockFloorMapImageEntity
 from custom_components.local_roborock.number import RoborockSoundVolumeNumber
+from custom_components.local_roborock.preset_store import CleaningPreset, PresetStore
 from custom_components.local_roborock.select import RoborockFloorMapSelectEntity
 from custom_components.local_roborock.sensor import SENSOR_SPECS, LocalRoborockSensorEntity
 from custom_components.local_roborock.switch import (
@@ -119,6 +129,18 @@ def test_ha_runtime_and_entities(tmp_path: Path) -> None:
             assert sensor_by_key["battery"].native_value == 95
             assert sensor_by_key["status"].native_value == "Charging"
             assert sensor_by_key["clean_area"].native_value == 20.0
+            assert "filter_element_left" in sensor_by_key
+            assert sensor_by_key["filter_element_left"].native_value is not None
+
+            # Verify water filter reset button works
+            water_reset = RoborockResetConsumableButton(
+                coord,
+                "entry_s6",
+                "filter_element_work_time",
+                "Reset Water Filter",
+                "mdi:water-sync",
+            )
+            await water_reset.async_press()
 
             # 3. Binary Sensors
             mop_bs = RoborockMopAttachedBinarySensor(coord, "entry_s6")
@@ -289,7 +311,163 @@ def test_authenticated_map_view_cleanup_and_nonblocking_services(tmp_path: Path)
             assert all(fn.__name__ == "save_backup" for fn, _ in fake_hass.executor_calls)
             assert list(map_cache_dir.glob("restrictions_backup_slot_*.json"))
             assert ("save_map", [[0, 25000, 25000, 25500, 25000]]) in server.received_commands
+
+            # Verify LocalRoborockStateView
+            assert LocalRoborockStateView.url == API_STATE_URL
+            assert LocalRoborockStateView.requires_auth is True
+            state_view = LocalRoborockStateView()
+            st_ok = await state_view.get(
+                SimpleNamespace(app={"hass": fake_hass}, query={"entity_id": "vacuum.luxik"})
+            )
+            assert st_ok.status == 200
+            st_payload = json.loads(st_ok.text)
+            assert len(st_payload["consumables"]) == 5
+            assert len(st_payload["timers"]) == 1
+            assert len(st_payload["recent_records"]) == 1
+            st_missing = await state_view.get(
+                SimpleNamespace(app={"hass": fake_hass}, query={"entry_id": "unknown"})
+            )
+            assert st_missing.status == 404
+
+            # Verify new v0.3.0 services and executor-offloaded persistence
+            exec_before = len(fake_hass.executor_calls)
+            await fake_hass.services.handlers[(DOMAIN, "rename_floor")](
+                SimpleNamespace(data={"floor": 1, "name": "Podkroví"})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "rename_room")](
+                SimpleNamespace(data={"floor": 1, "segment_id": 16, "name": "Pracovna"})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "reset_consumable")](
+                SimpleNamespace(data={"consumable": "filter_element_work_time"})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "add_timer")](
+                SimpleNamespace(data={"cron": "15 10 * * 1,4", "segments": [16], "repeat": 2})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "toggle_timer")](
+                SimpleNamespace(data={"timer_id": "1700000100", "enabled": False})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "delete_timer")](
+                SimpleNamespace(data={"timer_id": "1700000100"})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "save_preset")](
+                SimpleNamespace(
+                    data={
+                        "name": "Večerní úklid",
+                        "floor": 1,
+                        "mode": "rooms",
+                        "segments": ["Pracovna"],
+                        "fan_power": 101,
+                        "repeat": 2,
+                    }
+                )
+            )
+            presets_after = runtime.preset_store.list_presets()
+            assert len(presets_after) == 1
+            pid = presets_after[0].preset_id
+            await fake_hass.services.handlers[(DOMAIN, "run_preset")](
+                SimpleNamespace(data={"preset_id": pid})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "delete_preset")](
+                SimpleNamespace(data={"preset_id": pid})
+            )
+            assert runtime.preset_store.list_presets() == []
+            await fake_hass.services.handlers[(DOMAIN, "remote_control_start")](
+                SimpleNamespace(data={})
+            )
+            await fake_hass.services.handlers[(DOMAIN, "remote_control_move")](
+                SimpleNamespace(
+                    data={"velocity": 0.2, "omega": 0.0, "duration_ms": 800, "seqnum": 2}
+                )
+            )
+            await fake_hass.services.handlers[(DOMAIN, "remote_control_end")](
+                SimpleNamespace(data={})
+            )
+
+            new_execs = [fn.__name__ for fn, _ in fake_hass.executor_calls[exec_before:]]
+            assert new_execs.count("save") >= 4
+            called_methods = [m for m, _ in server.received_commands]
+            assert "set_timer" in called_methods
+            assert "upd_timer" in called_methods
+            assert "del_timer" in called_methods
+            assert "app_rc_start" in called_methods
+            assert "app_rc_move" in called_methods
+            assert "app_rc_end" in called_methods
         finally:
             transport.close()
 
     asyncio.run(_run())
+
+
+def test_preset_store_options_flow_and_multivacuum_targets(tmp_path: Path) -> None:
+    # 1. PresetStore CRUD & disk roundtrip
+    store = PresetStore(tmp_path / "presets.json")
+    created = store.upsert(
+        CleaningPreset(
+            preset_id="",
+            name="Kuchyně po vaření",
+            floor_slot=0,
+            mode="rooms",
+            segments=[16, 18],
+            fan_power=104,
+            repeat=2,
+        )
+    )
+    assert created.preset_id
+    store.save()
+    reloaded = PresetStore(tmp_path / "presets.json")
+    reloaded.load()
+    assert len(reloaded.list_presets()) == 1
+    assert reloaded.get(created.preset_id) is not None
+    assert reloaded.delete(created.preset_id) is True
+
+    # 2. Options Flow initialization & save
+    class _TestableOptionsFlow(LocalRoborockOptionsFlow):
+        def async_show_form(self, **kwargs: Any) -> dict[str, Any]:
+            return {"type": "form", **kwargs}
+
+        def async_create_entry(self, **kwargs: Any) -> dict[str, Any]:
+            return {"type": "create_entry", **kwargs}
+
+    fake_entry = SimpleNamespace(
+        data={"host": "192.168.1.110", "token": TEST_TOKEN_HEX, "scan_interval": 15},
+        options={"enable_tile_hook": True},
+    )
+    flow = LocalRoborockConfigFlow.async_get_options_flow(fake_entry)
+    assert isinstance(flow, LocalRoborockOptionsFlow)
+    t_flow = _TestableOptionsFlow(fake_entry)
+
+    async def _run_flow() -> None:
+        form_res = await t_flow.async_step_init(None)
+        assert form_res["type"] == "form"
+        assert form_res["step_id"] == "init"
+        save_res = await t_flow.async_step_init(
+            {
+                "scan_interval": 30,
+                "enable_tile_hook": False,
+                "xiaomi_country": "de",
+                "xiaomi_user_id": "12345",
+                "xiaomi_service_token": "tok",
+                "xiaomi_ssecurity": "sec",
+            }
+        )
+        assert save_res["type"] == "create_entry"
+        assert save_res["data"]["scan_interval"] == 30
+        assert save_res["data"]["enable_tile_hook"] is False
+
+    asyncio.run(_run_flow())
+
+    # 3. Multi-vacuum coordinator targeting
+    c1 = SimpleNamespace(name="Vac1")
+    c2 = SimpleNamespace(name="Vac2")
+    multi_hass = _FakeHass(
+        data={
+            DOMAIN: {"entry_1": c1, "entry_2": c2},
+            f"{DOMAIN}_entity_to_entry": {"vacuum.s6_one": "entry_1", "vacuum.s6_two": "entry_2"},
+        }
+    )
+    assert _resolve_coordinators_for_call(
+        multi_hass, SimpleNamespace(data={"entry_id": "entry_2"})
+    ) == [c2]
+    assert _resolve_coordinators_for_call(
+        multi_hass, SimpleNamespace(data={"entity_id": ["vacuum.s6_two", "vacuum.s6_one"]})
+    ) == [c2, c1]

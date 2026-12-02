@@ -21,6 +21,7 @@ CONSUMABLE_RESET_BUTTONS: tuple[tuple[str, str, str], ...] = (
     ("main_brush_work_time", "Reset Main Brush", "mdi:brush"),
     ("side_brush_work_time", "Reset Side Brush", "mdi:autorenew"),
     ("filter_work_time", "Reset Filter", "mdi:air-filter"),
+    ("filter_element_work_time", "Reset Water Filter", "mdi:water-sync"),
     ("sensor_dirty_time", "Reset Sensors Timer", "mdi:eye-check-outline"),
 )
 

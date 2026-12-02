@@ -1,6 +1,10 @@
 clean_segments:
   name: Clean Room Segments
   description: Start targeted cleaning of one or more room segment IDs or room names on the active floor.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     segments:
       name: Rooms / Segment IDs
@@ -22,6 +26,10 @@ clean_segments:
 clean_zone:
   name: Clean Rectangular Zone
   description: Clean a rectangular zone specified in Roborock millimeter coordinates ([25600, 25600] = dock).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     x1:
       name: X1 (mm)
@@ -62,6 +70,10 @@ clean_zone:
 goto:
   name: Go To Target
   description: Navigate the vacuum to a specific (x, y) millimeter coordinate on the active map.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     x:
       name: X (mm)
@@ -81,6 +93,10 @@ goto:
 refresh_map:
   name: Refresh Floor Map
   description: Fetch a fresh binary .rrmap for the specified floor (or active floor), cache it locally, and re-render the map image.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     floor:
       name: Floor Slot (0..3)
@@ -93,6 +109,10 @@ refresh_map:
 merge_rooms:
   name: Merge Room Segments
   description: Merge two adjacent room segment IDs on the active floor map (merge_segment).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     segment_a:
       name: First Segment ID
@@ -112,6 +132,10 @@ merge_rooms:
 split_room:
   name: Split Room Segment
   description: Split a room segment along a dividing line (x1, y1) -> (x2, y2) in millimeter coordinates (split_segment).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     segment_id:
       name: Room Segment ID
@@ -152,6 +176,10 @@ split_room:
 add_map_restriction:
   name: Add Map Restriction (Wall / No-Go / No-Mop)
   description: Safely add a virtual wall, No-Go zone, or No-Mop zone while backing up and preserving all existing restrictions on the active floor.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     restriction_type:
       name: Restriction Type
@@ -194,6 +222,10 @@ add_map_restriction:
 set_map_restrictions:
   name: Set Complete Map Restrictions
   description: Save a complete updated list of virtual walls, No-Go zones, and No-Mop zones on the active floor (automatically backs up previous state).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     virtual_walls:
       name: Virtual Walls (list of [x1, y1, x2, y2])
@@ -214,6 +246,10 @@ set_map_restrictions:
 delete_floor_map:
   name: Delete Stored Floor Map
   description: Delete a specific multi-floor map slot (0..3) from the vacuum's internal memory (del_map).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
   fields:
     floor:
       name: Floor Slot (0..3)
@@ -226,8 +262,293 @@ delete_floor_map:
 reset_active_map:
   name: Reset Active Floor Map
   description: Clear/reset the currently active map on the vacuum to force full re-mapping on the next cleaning run (reset_map).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
 
 start_new_floor_mapping:
   name: Start New Floor Mapping Run
   description: Ensure multi-map saving is enabled and start a full-floor exploration & cleaning run (app_start) to map a new floor.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
 
+rename_room:
+  name: Rename Room Segment
+  description: Assign a friendly name to a room segment on the active or specified floor and persist to rooms.json.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    floor:
+      name: Floor Slot (0..3)
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3
+    segment_id:
+      name: Room Segment ID
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 31
+    name:
+      name: Room Name
+      required: true
+      selector:
+        text:
+
+rename_floor:
+  name: Rename Floor Slot
+  description: Assign a friendly name to a stored floor slot in rooms.json.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    floor:
+      name: Floor Slot (0..3)
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3
+    name:
+      name: Floor Name
+      required: true
+      selector:
+        text:
+
+reset_consumable:
+  name: Reset Consumable Counter
+  description: Reset a specific consumable wear timer on the vacuum.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    consumable:
+      name: Consumable Part
+      required: true
+      selector:
+        select:
+          options:
+            - main_brush_work_time
+            - side_brush_work_time
+            - filter_work_time
+            - filter_element_work_time
+            - sensor_dirty_time
+
+add_timer:
+  name: Add Hardware Cleaning Timer
+  description: Create a scheduled cleaning timer stored directly in the vacuum's internal memory (set_timer).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    cron:
+      name: Cron Expression (min hour * * days)
+      required: true
+      example: "0 9 * * 1,3,5"
+      selector:
+        text:
+    fan_power:
+      name: Suction Power Code (101..105)
+      required: false
+      selector:
+        number:
+          min: 101
+          max: 105
+    segments:
+      name: Room Segments (optional)
+      required: false
+      selector:
+        object:
+    repeat:
+      name: Repeat Passes
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 3
+
+toggle_timer:
+  name: Toggle Hardware Timer
+  description: Enable or disable an existing hardware cleaning timer (upd_timer).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    timer_id:
+      name: Timer ID
+      required: true
+      selector:
+        text:
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+
+delete_timer:
+  name: Delete Hardware Timer
+  description: Delete a hardware cleaning timer from the vacuum (del_timer).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    timer_id:
+      name: Timer ID
+      required: true
+      selector:
+        text:
+
+save_preset:
+  name: Save Cleaning Routine Preset
+  description: Save a 1-click cleaning preset routine into presets.json.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    name:
+      name: Preset Name
+      required: true
+      selector:
+        text:
+    preset_id:
+      name: Preset ID (optional)
+      required: false
+      selector:
+        text:
+    floor:
+      name: Floor Slot (0..3)
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3
+    mode:
+      name: Cleaning Mode
+      default: full
+      selector:
+        select:
+          options:
+            - full
+            - rooms
+            - zone
+    segments:
+      name: Room Segments (optional)
+      required: false
+      selector:
+        object:
+    zone:
+      name: Zone Coordinates [x1, y1, x2, y2] (optional)
+      required: false
+      selector:
+        object:
+    fan_power:
+      name: Suction Power Code (101..105)
+      required: false
+      selector:
+        number:
+          min: 101
+          max: 105
+    repeat:
+      name: Repeat Passes
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 3
+
+delete_preset:
+  name: Delete Cleaning Preset
+  description: Remove a saved cleaning preset routine.
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:
+
+run_preset:
+  name: Run Cleaning Preset
+  description: Execute a saved cleaning preset routine (switches floor and fan speed if configured).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    preset_id:
+      name: Preset ID
+      required: true
+      selector:
+        text:
+
+remote_control_start:
+  name: Start Remote Control Mode
+  description: Start manual joystick/D-pad remote control session (app_rc_start).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+
+remote_control_move:
+  name: Remote Control Move Step
+  description: Send a manual movement vector during active remote control session (app_rc_move).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum
+  fields:
+    velocity:
+      name: Linear Velocity (m/s, -0.3..0.3)
+      default: 0.2
+      selector:
+        number:
+          min: -0.3
+          max: 0.3
+          step: 0.05
+    omega:
+      name: Angular Velocity (rad/s, -3.15..3.15)
+      default: 0.0
+      selector:
+        number:
+          min: -3.15
+          max: 3.15
+          step: 0.1
+    duration_ms:
+      name: Step Duration (ms)
+      default: 1200
+      selector:
+        number:
+          min: 200
+          max: 5000
+    seqnum:
+      name: Sequence Number
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 100000
+
+remote_control_end:
+  name: End Remote Control Mode
+  description: Exit manual remote control session (app_rc_end).
+  target:
+    entity:
+      integration: local_roborock
+      domain: vacuum

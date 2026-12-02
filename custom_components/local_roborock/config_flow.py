@@ -2,10 +2,45 @@
 
 from typing import Any
 
-import voluptuous as vol
+try:
+    import voluptuous as vol
+except ImportError:
+
+    class _VolMarker:
+        def __init__(self, schema_key: Any, default: Any = None) -> None:
+            self.schema = schema_key
+            self.default = default
+
+    class _VolStub:
+        @staticmethod
+        def Required(key: Any, default: Any = None) -> _VolMarker:
+            return _VolMarker(key, default)
+
+        @staticmethod
+        def Optional(key: Any, default: Any = None) -> _VolMarker:
+            return _VolMarker(key, default)
+
+        @staticmethod
+        def Schema(mapping: dict[Any, Any]) -> dict[Any, Any]:
+            return mapping
+
+        @staticmethod
+        def All(*validators: Any) -> Any:
+            return validators[0] if validators else str
+
+        @staticmethod
+        def Coerce(typ: Any) -> Any:
+            return typ
+
+        @staticmethod
+        def Range(min: Any = None, max: Any = None) -> Any:
+            return lambda v: v
+
+    vol = _VolStub()  # type: ignore[assignment]
 
 from .client import RoborockCommandError, RoborockCommunicationError, RoborockLocalClient
 from .const import (
+    CONF_ENABLE_TILE_HOOK,
     CONF_HOST,
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
@@ -13,6 +48,7 @@ from .const import (
     CONF_XIAOMI_SERVICE_TOKEN,
     CONF_XIAOMI_SSECURITY,
     CONF_XIAOMI_USER_ID,
+    DEFAULT_ENABLE_TILE_HOOK,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -26,6 +62,10 @@ except ImportError:
 
     class _StubConfigEntries:
         class ConfigFlow:
+            def __init_subclass__(cls, **kwargs: Any) -> None:
+                super().__init_subclass__()
+
+        class OptionsFlow:
             def __init_subclass__(cls, **kwargs: Any) -> None:
                 super().__init_subclass__()
 
@@ -87,3 +127,83 @@ class LocalRoborockConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    @staticmethod
+    def async_get_options_flow(config_entry: Any) -> "LocalRoborockOptionsFlow":
+        """Return the Options Flow handler for editing integration settings."""
+        return LocalRoborockOptionsFlow(config_entry)
+
+
+class LocalRoborockOptionsFlow(config_entries.OptionsFlow):
+    """Handle Options Flow for Local Roborock S6."""
+
+    def __init__(self, config_entry: Any) -> None:
+        self._entry = config_entry
+
+    @property
+    def _effective_entry(self) -> Any:
+        if getattr(self, "hass", None) is not None:
+            try:
+                return self.config_entry
+            except Exception:
+                pass
+        return self._entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Manage polling interval, tile hook toggle, and Xiaomi Cloud FDS keys."""
+        entry = self._effective_entry
+        merged = {
+            **(getattr(entry, "data", {}) or {}),
+            **(getattr(entry, "options", {}) or {}),
+        }
+
+        if user_input is not None:
+            cleaned = {
+                CONF_SCAN_INTERVAL: max(
+                    5, min(300, int(user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)))
+                ),
+                CONF_ENABLE_TILE_HOOK: bool(
+                    user_input.get(CONF_ENABLE_TILE_HOOK, DEFAULT_ENABLE_TILE_HOOK)
+                ),
+                CONF_XIAOMI_COUNTRY: (
+                    str(user_input.get(CONF_XIAOMI_COUNTRY, "de")).strip() or "de"
+                ),
+                CONF_XIAOMI_USER_ID: str(user_input.get(CONF_XIAOMI_USER_ID, "")).strip(),
+                CONF_XIAOMI_SERVICE_TOKEN: str(
+                    user_input.get(CONF_XIAOMI_SERVICE_TOKEN, "")
+                ).strip(),
+                CONF_XIAOMI_SSECURITY: str(user_input.get(CONF_XIAOMI_SSECURITY, "")).strip(),
+            }
+            return self.async_create_entry(title="", data=cleaned)
+
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_SCAN_INTERVAL,
+                    default=int(merged.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+                ): vol.All(vol.Coerce(int), vol.Range(min=5, max=300)),
+                vol.Optional(
+                    CONF_ENABLE_TILE_HOOK,
+                    default=bool(merged.get(CONF_ENABLE_TILE_HOOK, DEFAULT_ENABLE_TILE_HOOK)),
+                ): bool,
+                vol.Optional(
+                    CONF_XIAOMI_COUNTRY,
+                    default=str(merged.get(CONF_XIAOMI_COUNTRY, "de") or "de"),
+                ): str,
+                vol.Optional(
+                    CONF_XIAOMI_USER_ID,
+                    default=str(merged.get(CONF_XIAOMI_USER_ID, "")),
+                ): str,
+                vol.Optional(
+                    CONF_XIAOMI_SERVICE_TOKEN,
+                    default=str(merged.get(CONF_XIAOMI_SERVICE_TOKEN, "")),
+                ): str,
+                vol.Optional(
+                    CONF_XIAOMI_SSECURITY,
+                    default=str(merged.get(CONF_XIAOMI_SSECURITY, "")),
+                ): str,
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

@@ -5,10 +5,12 @@ from enum import IntEnum
 DOMAIN = "local_roborock"
 FRONTEND_STATIC_URL = "/local_roborock_static"
 API_MAP_URL = "/api/local_roborock/map"
+API_STATE_URL = "/api/local_roborock/state"
 DEFAULT_NAME = "Roborock S6"
 DEFAULT_PORT = 54321
 DEFAULT_TIMEOUT = 5.0
 DEFAULT_SCAN_INTERVAL = 15
+DEFAULT_ENABLE_TILE_HOOK = True
 MIIO_MAGIC = 0x2131
 HEADER_SIZE = 32
 
@@ -16,6 +18,7 @@ HEADER_SIZE = 32
 CONF_HOST = "host"
 CONF_TOKEN = "token"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_ENABLE_TILE_HOOK = "enable_tile_hook"
 CONF_XIAOMI_USER_ID = "xiaomi_user_id"
 CONF_XIAOMI_SERVICE_TOKEN = "xiaomi_service_token"
 CONF_XIAOMI_SSECURITY = "xiaomi_ssecurity"

@@ -23,6 +23,7 @@ from .models import (
     MapFloorInfo,
     RoomMapping,
     VacuumStatus,
+    VacuumTimer,
     ZoneCoordinates,
 )
 from .protocol import (
@@ -341,6 +342,64 @@ class RoborockLocalClient:
         """Fetch scheduled cleaning timers via get_timer."""
         res = await self.send_command("get_timer")
         return res if isinstance(res, list) else []
+
+    async def get_parsed_timers(self) -> list[VacuumTimer]:
+        """Fetch and parse scheduled cleaning timers into typed `VacuumTimer` records."""
+        raw_list = await self.get_timers()
+        timers: list[VacuumTimer] = []
+        for item in raw_list:
+            parsed = VacuumTimer.from_raw(item)
+            if parsed is not None:
+                timers.append(parsed)
+        return timers
+
+    async def set_timer(
+        self,
+        cron: str,
+        *,
+        timer_id: str | None = None,
+        fan_power: int | None = None,
+        segments: list[int] | None = None,
+        repeat: int = 1,
+    ) -> str:
+        """Create or update a hardware cleaning timer (`set_timer`) and return its timer ID."""
+        clean_cron = cron.strip()
+        if len(clean_cron.split()) != 5:
+            raise ValueError(f"cron must have 5 whitespace-separated fields, got {cron!r}")
+        repeat_val = int(repeat)
+        if not (1 <= repeat_val <= 3):
+            raise ValueError(f"Repeat count must be between 1 and 3, got {repeat}")
+        action_params: dict[str, Any] = {"repeat": repeat_val}
+        if fan_power is not None:
+            power_val = int(fan_power)
+            if power_val not in FAN_POWER_DESCRIPTIONS:
+                raise ValueError(
+                    f"Invalid fan power {power_val}. Allowed: {sorted(FAN_POWER_DESCRIPTIONS)}"
+                )
+            action_params["fan_power"] = power_val
+        if segments:
+            clean_segs = [int(s) for s in segments]
+            if any(s <= 0 for s in clean_segs):
+                raise ValueError(f"Segment IDs must be positive integers, got {clean_segs}")
+            action_params["segments"] = ",".join(str(s) for s in clean_segs)
+
+        tid = str(timer_id).strip() if timer_id else str(int(time.time() * 1000))
+        await self.send_command("set_timer", [[tid, [clean_cron, ["start_clean", action_params]]]])
+        return tid
+
+    async def update_timer_status(self, timer_id: str, enabled: bool) -> bool:
+        """Enable or disable a hardware cleaning timer (`upd_timer`)."""
+        tid = str(timer_id).strip()
+        if not tid:
+            raise ValueError("timer_id must not be empty")
+        return self._is_ok(await self.send_command("upd_timer", [tid, "on" if enabled else "off"]))
+
+    async def delete_timer(self, timer_id: str) -> bool:
+        """Delete a hardware cleaning timer from the vacuum (`del_timer`)."""
+        tid = str(timer_id).strip()
+        if not tid:
+            raise ValueError("timer_id must not be empty")
+        return self._is_ok(await self.send_command("del_timer", [tid]))
 
     async def get_current_sound(self) -> Any:
         """Fetch active voice pack metadata via get_current_sound."""

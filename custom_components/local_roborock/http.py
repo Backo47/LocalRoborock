@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from .const import API_MAP_URL, DOMAIN
+from .const import API_MAP_URL, API_STATE_URL, DOMAIN
 
 try:
     from aiohttp import web
@@ -133,6 +134,81 @@ class LocalRoborockMapView(HomeAssistantView):
         return web.Response(
             text=html_str,
             content_type="text/html",
+            charset="utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
+
+
+class LocalRoborockStateView(HomeAssistantView):
+    """Serve live maintenance, history, timer, preset, and room metadata JSON."""
+
+    url = API_STATE_URL
+    name = "api:local_roborock:state"
+    requires_auth = True
+
+    async def get(self, request: Any) -> Any:
+        """Return aggregated state JSON strictly behind Home Assistant authentication."""
+        hass = request.app["hass"]
+        query = getattr(request, "query", {}) or {}
+        resolved = _resolve_coordinator_and_entities(
+            hass,
+            entry_id=query.get("entry_id"),
+            entity_id=query.get("entity_id"),
+        )
+        if resolved is None:
+            return web.Response(
+                status=404,
+                text=json.dumps({"error": "LocalRoborock state not found."}),
+                content_type="application/json",
+                charset="utf-8",
+            )
+
+        resolved_entry_id, coordinator, vacuum_entity_id, floor_select_entity_id = resolved
+        data = coordinator.data
+        active_slot = data.status.active_map_slot if data is not None else 0
+
+        consumables = (
+            data.consumables.to_summary_list()
+            if (data is not None and data.consumables is not None)
+            else []
+        )
+        summary_raw = data.clean_summary if data is not None else {}
+        clean_summary = {
+            "clean_count": summary_raw.get("clean_count", 0),
+            "clean_area_m2": summary_raw.get("clean_area_m2", 0.0),
+            "clean_time_hours": summary_raw.get("clean_time_hours", 0.0),
+        }
+        recent_records = (
+            [r.to_dict() for r in data.recent_clean_records] if data is not None else []
+        )
+        timers = [t.to_dict() for t in data.timers] if data is not None else []
+        presets = [p.to_dict() for p in coordinator.runtime.preset_store.list_presets()]
+
+        floors: dict[str, Any] = {}
+        for slot, fcfg in sorted(coordinator.runtime.room_store.floors.items()):
+            floors[str(slot)] = {
+                "name": fcfg.name,
+                "rooms": {
+                    str(seg_id): (rm.name or f"Room {seg_id}")
+                    for seg_id, rm in sorted(fcfg.rooms.items())
+                },
+            }
+
+        payload = {
+            "entry_id": resolved_entry_id,
+            "vacuum_entity_id": vacuum_entity_id,
+            "floor_select_entity_id": floor_select_entity_id,
+            "active_map_slot": active_slot,
+            "consumables": consumables,
+            "clean_summary": clean_summary,
+            "recent_records": recent_records,
+            "timers": timers,
+            "presets": presets,
+            "floors": floors,
+        }
+        return web.Response(
+            text=json.dumps(payload, ensure_ascii=False),
+            content_type="application/json",
             charset="utf-8",
             headers={"Cache-Control": "no-store"},
         )

@@ -155,6 +155,15 @@ class _MockVacuumServer(asyncio.DatagramProtocol):
             return
         elif method == "get_water_box_custom_mode":
             result = "unknown_method"
+        elif method == "get_timer":
+            timer_params = {"fan_power": 103, "segments": "16,17", "repeat": 2}
+            result = [
+                [
+                    "1700000100",
+                    "on",
+                    ["30 8 * * 1,3,5", ["start_clean", timer_params]],
+                ]
+            ]
         else:
             result = ["ok"]
 
@@ -272,6 +281,19 @@ def test_phase3_action_methods_against_mock_server() -> None:
             assert await client.delete_floor_map(2)
             assert await client.reset_active_map()
 
+            timers = await client.get_parsed_timers()
+            assert len(timers) == 1
+            assert timers[0].timer_id == "1700000100"
+            assert timers[0].enabled is True
+            assert timers[0].segments == [16, 17]
+            assert timers[0].fan_power == 103
+            assert timers[0].repeat == 2
+
+            tid = await client.set_timer("0 9 * * 1,5", fan_power=104, segments=[16], repeat=2)
+            assert tid
+            assert await client.update_timer_status(tid, False)
+            assert await client.delete_timer(tid)
+
             methods_called = [m for m, _ in server.received_commands]
             assert "app_start" in methods_called
             assert "app_segment_clean" in methods_called
@@ -280,6 +302,9 @@ def test_phase3_action_methods_against_mock_server() -> None:
             assert "load_multi_map" in methods_called
             assert "del_map" in methods_called
             assert "reset_map" in methods_called
+            assert "set_timer" in methods_called
+            assert "upd_timer" in methods_called
+            assert "del_timer" in methods_called
 
             # Verify zone coordinates were auto-normalized to min/max
             zoned_call = next(p for m, p in server.received_commands if m == "app_zoned_clean")
@@ -309,11 +334,13 @@ def test_room_store_and_cli_dry_run(tmp_path: Path, capsys: Any) -> None:
             RoomMapping(segment_id=17, iot_id="100002"),
         ],
     )
+    store.rename_floor(0, "Přízemí")
     store.rename_room(0, 16, "Kitchen")
     store.save()
 
     reloaded = RoomStore(rooms_file)
     reloaded.load()
+    assert reloaded.floors[0].name == "Přízemí"
     assert reloaded.resolve_segments(0, ["Kitchen", 17]) == [16, 17]
 
     env_file = tmp_path / ".env"

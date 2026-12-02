@@ -141,6 +141,11 @@ class LocalRoborockVacuumEntity(LocalRoborockEntity, StateVacuumEntity):
 
         return {
             "local_roborock_entry_id": self._entry_id,
+            "local_roborock_hook_enabled": bool(
+                getattr(self.coordinator.runtime, "enable_tile_hook", True)
+            ),
+            "timers_count": len(self.data.timers),
+            "presets_count": len(self.data.presets),
             "roborock_state": st.state_name,
             "roborock_state_code": st.state,
             "fan_power_code": st.fan_power,

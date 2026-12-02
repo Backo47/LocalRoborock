@@ -4,6 +4,7 @@
   window.__localRoborockHookInstalled = true;
 
   const MODAL_ID = "local-roborock-fullscreen-modal";
+  let bypassEntityId = null;
 
   function getHass() {
     const ha = document.querySelector("home-assistant");
@@ -18,15 +19,39 @@
     if (!hass) {
       return false;
     }
+    const stateObj = hass.states && hass.states[entityId];
+    if (
+      stateObj &&
+      stateObj.attributes &&
+      stateObj.attributes.local_roborock_hook_enabled === false
+    ) {
+      return false;
+    }
     const regEntry = hass.entities && hass.entities[entityId];
     if (regEntry && regEntry.platform) {
       return regEntry.platform === "local_roborock";
     }
-    const stateObj = hass.states && hass.states[entityId];
     return Boolean(
       stateObj && stateObj.attributes && stateObj.attributes.local_roborock_entry_id
     );
   }
+
+  function openNativeMoreInfoDialog(entityId) {
+    if (!entityId) return;
+    bypassEntityId = entityId;
+    const ha = document.querySelector("home-assistant");
+    if (ha) {
+      ha.dispatchEvent(
+        new CustomEvent("hass-more-info", {
+          detail: { entityId: entityId },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    }
+  }
+
+  window.__localRoborockOpenNativeMoreInfo = openNativeMoreInfoDialog;
 
   function escapeHtml(text) {
     return String(text)
@@ -129,6 +154,8 @@
     loadMapIntoIframe(iframe, entityId);
   }
 
+  window.__localRoborockOpenModal = openRoborockAppModal;
+
   window.addEventListener("message", function (evt) {
     const modal = document.getElementById(MODAL_ID);
     if (!modal || !evt) {
@@ -142,6 +169,14 @@
       closeRoborockAppModal();
     } else if (evt.data === "local_roborock_reload_modal") {
       loadMapIntoIframe(iframe, modal.dataset.entityId || "");
+    } else if (
+      evt.data &&
+      typeof evt.data === "object" &&
+      evt.data.type === "local_roborock_open_native_more_info"
+    ) {
+      const targetId = evt.data.entityId || modal.dataset.entityId || "";
+      closeRoborockAppModal();
+      openNativeMoreInfoDialog(targetId);
     }
   });
 
@@ -150,6 +185,10 @@
     "hass-more-info",
     function (evt) {
       const entityId = evt && evt.detail && evt.detail.entityId;
+      if (bypassEntityId && entityId === bypassEntityId) {
+        bypassEntityId = null;
+        return;
+      }
       if (isLocalRoborockVacuum(entityId)) {
         evt.stopPropagation();
         evt.preventDefault();

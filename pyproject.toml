@@ -1,6 +1,6 @@
 [project]
 name = "local-roborock"
-version = "0.2.1"
+version = "0.3.0"
 description = "Local-only integration and tools for Roborock S6"
 requires-python = ">=3.13"
 dependencies = [
