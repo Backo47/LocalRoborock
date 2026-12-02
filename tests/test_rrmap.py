@@ -7,6 +7,7 @@ from pathlib import Path
 from custom_components.local_roborock.cli import main as cli_main
 from custom_components.local_roborock.map_editor import (
     MapRestrictionEditor,
+    generate_ha_frontend_hook_js,
     generate_interactive_map_html,
 )
 from custom_components.local_roborock.map_fetcher import (
@@ -168,6 +169,35 @@ def test_phase6_and_7_map_editor_and_interactive_ui(tmp_path: Path, capsys: obje
     assert "LocalRoborock S6" in html_str
     assert "Ložnice" in html_str
     assert "data:image/png;base64," in html_str
+
+    custom_html = generate_interactive_map_html(
+        {1: ("Upper floor", parsed, {16: "Ložnice"})},
+        active_slot=1,
+        vacuum_entity_id="vacuum.luxik",
+        floor_select_entity_id="select.luxik_floor",
+    )
+    assert "vacuum.luxik" in custom_html
+    assert "select.luxik_floor" in custom_html
+    assert "parentHass.callService" in custom_html
+    assert "local_roborock_reload_modal" in custom_html
+
+    # Verify static frontend hook JS is scoped strictly to local_roborock & uses authenticated API
+    hook_js = generate_ha_frontend_hook_js()
+    pkg_hook_path = (
+        Path(__file__).resolve().parent.parent
+        / "custom_components"
+        / "local_roborock"
+        / "frontend"
+        / "local_roborock_hook.js"
+    )
+    assert pkg_hook_path.is_file()
+    assert hook_js == pkg_hook_path.read_text(encoding="utf-8")
+    assert "/local/" not in hook_js
+    assert 'includes("roborock")' not in hook_js
+    assert 'platform === "local_roborock"' in hook_js
+    assert "local_roborock_entry_id" in hook_js
+    assert "/api/local_roborock/map" in hook_js
+    assert "iframe.srcdoc" in hook_js
 
     # Also verify empty floors_data generates valid welcome UI for brand-new users
     empty_html = generate_interactive_map_html({}, active_slot=0)

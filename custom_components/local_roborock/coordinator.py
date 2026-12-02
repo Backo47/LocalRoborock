@@ -62,7 +62,6 @@ class LocalRoborockRuntime:
         self.map_cache_dir = storage_dir / "map_cache"
         self.room_store = RoomStore(storage_dir / "rooms.json")
         self.cloud_session = cloud_session
-        self.www_map_html_path = storage_dir.parent / "www" / "local_roborock_map.html"
 
         self._device_info: DeviceInfo | None = None
         self._serial_number: str | None = None
@@ -76,6 +75,9 @@ class LocalRoborockRuntime:
         self._cached_volume: int = 90
         self._cached_led: bool = True
         self._map_by_slot: dict[int, tuple[ParsedRRMap, bytes]] = {}
+        self._map_revision: int = 0
+        self._cached_html: str | None = None
+        self._cached_html_key: tuple[int, str, str, int] | None = None
         self._initialized = False
 
     async def async_initialize(self) -> None:
@@ -134,6 +136,7 @@ class LocalRoborockRuntime:
                         self.room_store.update_floor_mappings(slot, fname, raster_mappings)
                 except (OSError, RRMapParseError) as err:
                     _LOGGER.warning("Failed to load cached map for slot %d: %s", slot, err)
+        self.invalidate_interactive_html()
 
     async def async_fetch_state(self) -> RoborockCoordinatorData:
         """Poll fast telemetry every cycle and slower settings every 4th cycle."""
@@ -255,12 +258,37 @@ class LocalRoborockRuntime:
 
         parsed, png = await asyncio.to_thread(_persist_and_render)
         self._map_by_slot[target_slot] = (parsed, png)
-        await self.async_regenerate_interactive_html(active_slot=initial_slot)
+        self.invalidate_interactive_html()
         return parsed, png
 
+    def invalidate_interactive_html(self) -> None:
+        """Invalidate cached interactive HTML so the authenticated view re-renders it."""
+        self._map_revision += 1
+        self._cached_html = None
+        self._cached_html_key = None
+
     async def async_regenerate_interactive_html(self, active_slot: int = 1) -> None:
-        """Regenerate `/config/www/local_roborock_map.html` from current cached maps and rooms."""
+        """Invalidate cached interactive HTML so the authenticated view serves fresh map data."""
+        self.invalidate_interactive_html()
+
+    async def async_get_interactive_html(
+        self,
+        active_slot: int = 1,
+        *,
+        vacuum_entity_id: str = "vacuum.roborock_s6",
+        floor_select_entity_id: str = "select.roborock_s6_active_floor_map",
+    ) -> str:
+        """Render or return cached interactive HTML UI for authenticated HA serving."""
         from .map_editor import generate_interactive_map_html
+
+        cache_key = (
+            active_slot,
+            vacuum_entity_id,
+            floor_select_entity_id,
+            self._map_revision,
+        )
+        if self._cached_html is not None and self._cached_html_key == cache_key:
+            return self._cached_html
 
         floors_data: dict[int, tuple[str, ParsedRRMap, dict[int, str]]] = {}
         for slot, (parsed, _png) in sorted(self._map_by_slot.items()):
@@ -273,19 +301,16 @@ class LocalRoborockRuntime:
             )
             floors_data[slot] = (fname, parsed, rnames)
 
-        def _write_html() -> None:
-            from .map_editor import generate_ha_frontend_hook_js
-
-            html_str = generate_interactive_map_html(floors_data, active_slot=active_slot)
-            self.www_map_html_path.parent.mkdir(parents=True, exist_ok=True)
-            self.www_map_html_path.write_text(html_str, encoding="utf-8")
-            hook_path = self.www_map_html_path.parent / "local_roborock_hook.js"
-            hook_path.write_text(generate_ha_frontend_hook_js(), encoding="utf-8")
-
-        try:
-            await asyncio.to_thread(_write_html)
-        except OSError as err:
-            _LOGGER.warning("Could not update %s: %s", self.www_map_html_path, err)
+        html_str = await asyncio.to_thread(
+            generate_interactive_map_html,
+            floors_data,
+            active_slot=active_slot,
+            vacuum_entity_id=vacuum_entity_id,
+            floor_select_entity_id=floor_select_entity_id,
+        )
+        self._cached_html = html_str
+        self._cached_html_key = cache_key
+        return html_str
 
     async def async_apply_restrictions_to_active_map(
         self,
@@ -293,7 +318,7 @@ class LocalRoborockRuntime:
         forbidden_zones: list[tuple[int, int, int, int, int, int, int, int]],
         no_mop_zones: list[tuple[int, int, int, int, int, int, int, int]],
     ) -> None:
-        """Update in-memory cached map restrictions immediately and regenerate interactive HTML."""
+        """Update in-memory cached map restrictions immediately and invalidate cached HTML."""
         status = await self.client.get_status()
         active_slot = status.active_map_slot
         if active_slot in self._map_by_slot:
@@ -303,13 +328,13 @@ class LocalRoborockRuntime:
             parsed.no_mop_zones = list(no_mop_zones)
             new_png = await asyncio.to_thread(render_rrmap_png, parsed, 4)
             self._map_by_slot[active_slot] = (parsed, new_png)
+            self.invalidate_interactive_html()
         if self.cloud_session is not None:
             try:
                 await self.async_refresh_map(slot=active_slot)
                 return
             except Exception as err:
                 _LOGGER.debug("Cloud FDS refresh after save_map skipped: %s", err)
-        await self.async_regenerate_interactive_html(active_slot=active_slot)
 
 
 def create_ha_coordinator(

@@ -95,6 +95,9 @@ class MapRestrictionEditor:
 def generate_interactive_map_html(
     floors_data: dict[int, tuple[str, ParsedRRMap, dict[int, str]]],
     active_slot: int = 1,
+    *,
+    vacuum_entity_id: str = "vacuum.roborock_s6",
+    floor_select_entity_id: str = "select.roborock_s6_active_floor_map",
 ) -> str:
     """Generate a modern Xiaomi/Roborock App-inspired Fullscreen Interactive Map UI & Editor."""
     js_floors: dict[str, Any] = {}
@@ -151,6 +154,8 @@ def generate_interactive_map_html(
         }
 
     floors_json = json.dumps(js_floors, ensure_ascii=False)
+    vacuum_entity_id_json = json.dumps(vacuum_entity_id)
+    floor_select_entity_id_json = json.dumps(floor_select_entity_id)
     if active_slot in floors_data:
         default_slot = str(active_slot)
     elif floors_data:
@@ -822,6 +827,8 @@ def generate_interactive_map_html(
 
   <script>
     const FLOORS = {floors_json};
+    const VACUUM_ENTITY_ID = {vacuum_entity_id_json};
+    const FLOOR_SELECT_ENTITY_ID = {floor_select_entity_id_json};
     let currentSlot = "{default_slot}";
     let currentMode = "full";
     let repeatCount = 1;
@@ -877,7 +884,50 @@ def generate_interactive_map_html(
       }}
     }};
 
+    function getParentHass() {{
+      try {{
+        if (window.parent && window.parent !== window) {{
+          const ha = window.parent.document.querySelector("home-assistant");
+          if (ha && ha.hass) return ha.hass;
+        }}
+      }} catch (e) {{}}
+      return null;
+    }}
+
+    function getHaOrigin() {{
+      try {{
+        if (window.location && window.location.origin && window.location.origin !== "null") {{
+          return window.location.origin;
+        }}
+      }} catch (e) {{}}
+      try {{
+        if (
+          window.parent &&
+          window.parent.location &&
+          window.parent.location.origin &&
+          window.parent.location.origin !== "null"
+        ) {{
+          return window.parent.location.origin;
+        }}
+      }} catch (e) {{}}
+      return "";
+    }}
+
+    function reloadMapUi() {{
+      try {{
+        if (window.parent && window.parent !== window) {{
+          window.parent.postMessage("local_roborock_reload_modal", "*");
+          return;
+        }}
+      }} catch (e) {{}}
+      window.location.reload();
+    }}
+
     function getHaAccessToken() {{
+      const parentHass = getParentHass();
+      if (parentHass && parentHass.auth && parentHass.auth.data && parentHass.auth.data.access_token) {{
+        return parentHass.auth.data.access_token;
+      }}
       for (const win of [window, window.parent]) {{
         try {{
           if (!win) continue;
@@ -901,13 +951,26 @@ def generate_interactive_map_html(
     }}
 
     async function callHaService(domain, service, data) {{
+      const parentHass = getParentHass();
+      if (parentHass && typeof parentHass.callService === "function") {{
+        try {{
+          await parentHass.callService(domain, service, data);
+          setTimeout(pollLiveVacuumState, 800);
+          return true;
+        }} catch (err) {{
+          const msg = err && err.message ? err.message : String(err);
+          showToast(`Chyba příkazu: ${{msg}}`, true);
+          return false;
+        }}
+      }}
       const token = getHaAccessToken();
       if (!token) {{
         showToast("Otevřete mapu uvnitř Home Assistantu pro přímé ovládání.", true);
         return false;
       }}
       try {{
-        const resp = await fetch(`/api/services/${{domain}}/${{service}}`, {{
+        const origin = getHaOrigin();
+        const resp = await fetch(`${{origin}}/api/services/${{domain}}/${{service}}`, {{
           method: "POST",
           headers: {{
             "Authorization": `Bearer ${{token}}`,
@@ -928,16 +991,38 @@ def generate_interactive_map_html(
     }}
 
     async function pollLiveVacuumState() {{
-      const token = getHaAccessToken();
-      if (!token) return;
+      let vac = null;
+      const parentHass = getParentHass();
+      if (parentHass && parentHass.states) {{
+        vac = parentHass.states[VACUUM_ENTITY_ID] || Object.values(parentHass.states).find(
+          s => s.entity_id && s.entity_id.startsWith("vacuum.") && s.attributes && (
+            s.attributes.local_roborock_entry_id !== undefined ||
+            s.attributes.roborock_state !== undefined
+          )
+        ) || null;
+      }}
+      if (!vac) {{
+        const token = getHaAccessToken();
+        if (!token) return;
+        try {{
+          const origin = getHaOrigin();
+          const resp = await fetch(`${{origin}}/api/states`, {{
+            headers: {{ "Authorization": `Bearer ${{token}}` }},
+          }});
+          if (!resp.ok) return;
+          const states = await resp.json();
+          vac = states.find(s => s.entity_id === VACUUM_ENTITY_ID) || states.find(
+            s => s.entity_id && s.entity_id.startsWith("vacuum.") && s.attributes && (
+              s.attributes.local_roborock_entry_id !== undefined ||
+              s.attributes.roborock_state !== undefined
+            )
+          ) || null;
+        }} catch (e) {{
+          return;
+        }}
+      }}
+      if (!vac) return;
       try {{
-        const resp = await fetch("/api/states", {{
-          headers: {{ "Authorization": `Bearer ${{token}}` }},
-        }});
-        if (!resp.ok) return;
-        const states = await resp.json();
-        const vac = states.find(s => s.entity_id.startsWith("vacuum.") && s.attributes && s.attributes.roborock_state !== undefined);
-        if (!vac) return;
 
         const attrs = vac.attributes;
         if (attrs.friendly_name) {{
@@ -1066,7 +1151,7 @@ def generate_interactive_map_html(
         document.getElementById("btn-empty-fetch").onclick = async () => {{
           showToast("Stahuji první mapu z vysavače...");
           const ok = await callHaService("local_roborock", "refresh_map", {{}});
-          if (ok) setTimeout(() => window.location.reload(), 2500);
+          if (ok) setTimeout(reloadMapUi, 2500);
         }};
         pollLiveVacuumState();
         setInterval(pollLiveVacuumState, 3000);
@@ -1606,7 +1691,7 @@ def generate_interactive_map_html(
         document.getElementById("fan-popover").classList.remove("open");
         showToast(`Nastavuji výkon sání: ${{speed}}`);
         await callHaService("vacuum", "set_fan_speed", {{
-          entity_id: "vacuum.roborock_s6",
+          entity_id: VACUUM_ENTITY_ID,
           fan_speed: speed,
         }});
       }};
@@ -1617,20 +1702,20 @@ def generate_interactive_map_html(
       loadFloor(newSlot);
       showToast(`Přepínám aktivní mapu ve vysavači na patro ${{newSlot}}...`);
       await callHaService("select", "select_option", {{
-        entity_id: "select.roborock_s6_active_floor_map",
+        entity_id: FLOOR_SELECT_ENTITY_ID,
         option: `${{newSlot}}: ${{FLOORS[newSlot].name}}`,
       }});
     }};
 
     dockBtn.onclick = async () => {{
       showToast("Odesílám vysavač do nabíjecí stanice...");
-      await callHaService("vacuum", "return_to_base", {{ entity_id: "vacuum.roborock_s6" }});
+      await callHaService("vacuum", "return_to_base", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     cleanBtn.onclick = async () => {{
       if (liveVacuumState.isCleaning) {{
         showToast("Pozastavuji úklid...");
-        await callHaService("vacuum", "pause", {{ entity_id: "vacuum.roborock_s6" }});
+        await callHaService("vacuum", "pause", {{ entity_id: VACUUM_ENTITY_ID }});
         return;
       }}
       if (currentMode === "goto") {{
@@ -1673,13 +1758,13 @@ def generate_interactive_map_html(
         return;
       }}
       showToast("Spouštím celkový úklid patra...");
-      await callHaService("vacuum", "start", {{ entity_id: "vacuum.roborock_s6" }});
+      await callHaService("vacuum", "start", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     document.getElementById("btn-quick-refresh").onclick = async () => {{
       showToast("Stahuji čerstvou mapu a trasu z vysavače...");
       const ok = await callHaService("local_roborock", "refresh_map", {{ floor: parseInt(currentSlot, 10) }});
-      if (ok) setTimeout(() => window.location.reload(), 2500);
+      if (ok) setTimeout(reloadMapUi, 2500);
     }};
 
     const drawer = document.getElementById("editor-drawer");
@@ -1733,7 +1818,7 @@ def generate_interactive_map_html(
     }};
 
     document.getElementById("btn-locate-vac").onclick = () => {{
-      callHaService("vacuum", "locate", {{ entity_id: "vacuum.roborock_s6" }});
+      callHaService("vacuum", "locate", {{ entity_id: VACUUM_ENTITY_ID }});
     }};
 
     document.getElementById("btn-new-mapping").onclick = async () => {{
@@ -1760,55 +1845,7 @@ def generate_interactive_map_html(
 
 
 def generate_ha_frontend_hook_js() -> str:
-    """Generate a lightweight frontend hook script that opens our App UI when clicking the Roborock S6 tile."""
-    return """// LocalRoborock S6 - Automatic More-Info Interceptor Hook
-(function () {
-  if (window.__localRoborockHookInstalled) return;
-  window.__localRoborockHookInstalled = true;
-
-  function openRoborockAppModal() {
-    if (document.getElementById("local-roborock-fullscreen-modal")) return;
-    const modal = document.createElement("div");
-    modal.id = "local-roborock-fullscreen-modal";
-    modal.style.cssText =
-      "position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;" +
-      "background:#0f172a;display:flex;flex-direction:column;animation:lrFadeIn 0.16s ease-out;";
-
-    const iframe = document.createElement("iframe");
-    iframe.src = "/local/local_roborock_map.html?t=" + Date.now();
-    iframe.style.cssText = "width:100%;height:100%;border:none;flex:1;";
-    modal.appendChild(iframe);
-    document.body.appendChild(modal);
-  }
-
-  function closeRoborockAppModal() {
-    const modal = document.getElementById("local-roborock-fullscreen-modal");
-    if (modal) modal.remove();
-  }
-
-  window.addEventListener("message", function (evt) {
-    if (evt && evt.data === "local_roborock_close_modal") {
-      closeRoborockAppModal();
-    }
-  });
-
-  // Intercept Home Assistant 'hass-more-info' event for vacuum.roborock_s6
-  window.addEventListener(
-    "hass-more-info",
-    function (evt) {
-      const entityId = evt && evt.detail && evt.detail.entityId;
-      if (
-        typeof entityId === "string" &&
-        entityId.startsWith("vacuum.") &&
-        entityId.includes("roborock")
-      ) {
-        evt.stopPropagation();
-        evt.preventDefault();
-        openRoborockAppModal();
-      }
-    },
-    true
-  );
-})();
-"""
+    """Return the frontend hook script packaged in `frontend/local_roborock_hook.js`."""
+    hook_path = Path(__file__).parent / "frontend" / "local_roborock_hook.js"
+    return hook_path.read_text(encoding="utf-8")
 

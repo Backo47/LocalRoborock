@@ -27,7 +27,7 @@ Unlike generic cloud-dependent integrations, **LocalRoborock** executes all devi
   - Zero-dependency binary `RRMap` parser decoding all blocks (Charger, Raster Image + Room Segments `1..31`, Trajectory Path, Robot Pose, Virtual Walls, No-Go Zones, and No-Mop Zones).
   - Automatically discovers room segments directly from the map raster—even on floors where rooms were never named in the Xiaomi Cloud app!
 - **Interactive HTML5/Canvas Map UI & Non-Destructive Map Editor:**
-  - Hosted directly inside Home Assistant at `/local/local_roborock_map.html` with **1-click execution** via Home Assistant's REST API.
+  - Served securely inside Home Assistant behind authentication via `/api/local_roborock/map` (and opens automatically when clicking the `local_roborock` vacuum tile) alongside the native `image.roborock_s6_floor_map` entity, with **1-click execution** inside Home Assistant.
   - Click rooms to clean or **merge adjacent rooms** (`merge_segment`).
   - Draw lines to **split rooms** (`split_segment`) or add **Virtual Walls**.
   - Draw rectangles for **Zoned Cleaning**, **No-Go Zones**, and **No-Mop Zones**.
@@ -64,14 +64,10 @@ Unlike generic cloud-dependent integrations, **LocalRoborock** executes all devi
    - **Polling Interval:** `15` seconds (default)
    - *(Optional)* **Xiaomi Cloud session fields (`userId`, `serviceToken`, `ssecurity`, `country`)**: Only used when you press *Refresh Floor Map* to download a newly generated `.rrmap` file from Xiaomi FDS into the local disk cache.
 
-### Adding the Interactive Map & Editor to the Home Assistant Sidebar
+### Using the Interactive Map & Floor Map Image in Home Assistant
 
-1. Go to **Settings → Dashboards → Add Dashboard → Webpage**.
-2. Set Title to **`Vacuum Map`**, Icon to `mdi:robot-vacuum`, and URL to:
-   ```text
-   /local/local_roborock_map.html
-   ```
-3. Enable **Show in sidebar** and click **Create**.
+- **Automatic Vacuum Tile Popup:** Clicking your `local_roborock` vacuum entity (`vacuum.roborock_s6`) in Home Assistant automatically opens the authenticated fullscreen interactive map and zone editor modal (powered by `/api/local_roborock/map` without exposing unauthenticated files under `/local/`).
+- **Dashboard Card:** Use the native `image.roborock_s6_floor_map` entity on any Picture / Tile card alongside `select.roborock_s6_active_floor_map`.
 
 ---
 

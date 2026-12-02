@@ -1,6 +1,7 @@
 """LocalRoborock - Native local Home Assistant Custom Component for Roborock S6."""
 
 import asyncio
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +16,17 @@ from .const import (
     CONF_XIAOMI_USER_ID,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    FRONTEND_STATIC_URL,
 )
 from .coordinator import LocalRoborockRuntime, create_ha_coordinator
+from .http import LocalRoborockMapView
 from .map_editor import MapRestrictionEditor
 from .map_fetcher import XiaomiCloudSession
 from .models import ZoneCoordinates
 
-__version__ = "0.2.0"
+_LOGGER = logging.getLogger(__name__)
+
+__version__ = "0.2.1"
 
 PLATFORMS: list[str] = [
     "vacuum",
@@ -71,24 +76,64 @@ async def async_setup_entry(hass: Any, entry: Any) -> bool:
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await _async_cleanup_legacy_room_button_entities(hass, entry.entry_id)
-    await runtime.async_regenerate_interactive_html(
-        active_slot=coordinator.data.status.active_map_slot
-    )
-    _register_frontend_tile_hook(hass)
+    if hasattr(hass, "async_add_executor_job") and hasattr(hass, "config"):
+        await hass.async_add_executor_job(
+            _cleanup_legacy_www_files,
+            Path(hass.config.path("www")),
+        )
+    await _async_register_http_and_frontend(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     _register_domain_services(hass)
     return True
 
 
-def _register_frontend_tile_hook(hass: Any) -> None:
-    """Register `/local/local_roborock_hook.js` with Home Assistant frontend."""
+def _cleanup_legacy_www_files(www_dir: Path) -> None:
+    """Remove legacy unauthenticated files from `/config/www` if present."""
+    for filename in ("local_roborock_map.html", "local_roborock_hook.js"):
+        try:
+            (www_dir / filename).unlink(missing_ok=True)
+        except OSError as err:
+            _LOGGER.debug("Could not remove legacy %s/%s: %s", www_dir, filename, err)
+
+
+async def _async_register_http_and_frontend(hass: Any) -> None:
+    """Register authenticated map view, package static assets, and scoped frontend hook."""
+    flag_key = f"{DOMAIN}_frontend_registered"
+    if hass.data.get(flag_key):
+        return
+
+    frontend_dir = Path(__file__).parent / "frontend"
+    http = getattr(hass, "http", None)
+    if http is not None:
+        http.register_view(LocalRoborockMapView())
+        if hasattr(http, "async_register_static_paths"):
+            try:
+                from homeassistant.components.http import StaticPathConfig
+
+                await http.async_register_static_paths(
+                    [
+                        StaticPathConfig(
+                            url_path=FRONTEND_STATIC_URL,
+                            path=str(frontend_dir),
+                            cache_headers=False,
+                        )
+                    ]
+                )
+            except ImportError:
+                if hasattr(http, "register_static_path"):
+                    http.register_static_path(FRONTEND_STATIC_URL, str(frontend_dir), False)
+        elif hasattr(http, "register_static_path"):
+            http.register_static_path(FRONTEND_STATIC_URL, str(frontend_dir), False)
+
     try:
         from homeassistant.components.frontend import add_extra_js_url
 
-        add_extra_js_url(hass, "/local/local_roborock_hook.js?v=1")
+        add_extra_js_url(hass, f"{FRONTEND_STATIC_URL}/local_roborock_hook.js?v={__version__}")
     except Exception:
         pass
+
+    hass.data[flag_key] = True
 
 
 async def _async_cleanup_legacy_room_button_entities(hass: Any, entry_id: str) -> None:
@@ -195,7 +240,11 @@ def _register_domain_services(hass: Any) -> None:
         if pm is None:
             raise ValueError("Cannot edit map restrictions without a cached floor map")
         editor = MapRestrictionEditor.from_parsed_map(pm)
-        editor.save_backup(coord.runtime.map_cache_dir, coord.data.status.active_map_slot)
+        await hass.async_add_executor_job(
+            editor.save_backup,
+            coord.runtime.map_cache_dir,
+            coord.data.status.active_map_slot,
+        )
         rtype = str(call.data["restriction_type"]).strip().lower()
         x1, y1 = int(call.data["x1"]), int(call.data["y1"])
         x2, y2 = int(call.data["x2"]), int(call.data["y2"])
@@ -225,7 +274,11 @@ def _register_domain_services(hass: Any) -> None:
         pm = coord.data.parsed_map
         if pm is not None:
             old_editor = MapRestrictionEditor.from_parsed_map(pm)
-            old_editor.save_backup(coord.runtime.map_cache_dir, coord.data.status.active_map_slot)
+            await hass.async_add_executor_job(
+                old_editor.save_backup,
+                coord.runtime.map_cache_dir,
+                coord.data.status.active_map_slot,
+            )
 
         raw_walls = call.data.get("virtual_walls", [])
         raw_nogo = call.data.get("forbidden_zones", [])

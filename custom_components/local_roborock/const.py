@@ -3,6 +3,8 @@
 from enum import IntEnum
 
 DOMAIN = "local_roborock"
+FRONTEND_STATIC_URL = "/local_roborock_static"
+API_MAP_URL = "/api/local_roborock/map"
 DEFAULT_NAME = "Roborock S6"
 DEFAULT_PORT = 54321
 DEFAULT_TIMEOUT = 5.0

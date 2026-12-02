@@ -140,6 +140,7 @@ class LocalRoborockVacuumEntity(LocalRoborockEntity, StateVacuumEntity):
         pred_mm = [[pt[0], pt[1]] for pt in (pm.predicted_path if pm else [])]
 
         return {
+            "local_roborock_entry_id": self._entry_id,
             "roborock_state": st.state_name,
             "roborock_state_code": st.state,
             "fan_power_code": st.fan_power,

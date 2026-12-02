@@ -10,7 +10,7 @@ V adresáři `deploy/local_roborock_ha_bundle.tar.gz` (velikost ~129 KB) je zaba
 - `custom_components/local_roborock/*` – kompletní nativní integrace pro Home Assistant
 - `.storage/local_roborock/rooms.json` – vaše pojmenované místnosti na obou patrech (*Obývák, Chodba, Kuchyně* na spodním patře; *Pracovna, Pracovna - gauč, Ložnice, Chodba (horní), Dětský pokoj* na horním patře)
 - `.storage/local_roborock/map_cache/*` – stažené a sloučené binární mapy `.rrmap` + vykreslené `.png` a `.svg` mapy obou pater (takže mapa v Home Assistantu funguje okamžitě offline bez nutnosti stahovat ji z cloudu)
-- `www/local_roborock_map.html` – interaktivní HTML5/Canvas mapa dostupná přímo v Home Assistantu na adrese `http://<IP_HOME_ASSISTANTA>:8123/local/local_roborock_map.html` (nebo jako Webová karta / Panel v dashboardu)
+- Autentizovaný HTTP endpoint `/api/local_roborock/map` (dostupný pouze po přihlášení do Home Assistantu) a statický frontend skript pod `/local_roborock_static/local_roborock_hook.js`, které automaticky otevřou interaktivní mapu a editor přímo po kliknutí na entitu vysavače `local_roborock`. (Staré neautentizované soubory z `/config/www/` se při startu automaticky odstraní.)
 
 ---
 
@@ -49,9 +49,6 @@ docker restart homeassistant
 
 1. **Standardní karta s obrázkem mapy a tlačítky místností:**
    - Použijte entitu `image.roborock_s6_floor_map` spolu s přepínačem patra `select.roborock_s6_active_floor_map` a tlačítky `button.roborock_s6_clean_obyvak_lower_floor`, `button.roborock_s6_clean_detsky_pokoj_upper_floor` atd.
-2. **Plně interaktivní HTML5/Canvas mapa a editor přímo v Lovelace Dashboardu:**
-   - Přidejte na dashboard kartu typu **Webová stránka (Webpage / iframe)** s URL:
-     ```text
-     /local/local_roborock_map.html
-     ```
-     a poměrem stran např. `16:10`.
+2. **Plně interaktivní HTML5/Canvas mapa a editor po kliknutí na vysavač:**
+   - Kliknutím na dlaždici entity `vacuum.roborock_s6` (integrace `local_roborock`) v libovolném dashboardu se automaticky otevře fullscreen interaktivní mapa načtená bezpečně s přihlášením přes `/api/local_roborock/map`.
+   - Samotný obrázek mapy je kdykoliv k dispozici i jako standardní zabezpečená entita `image.roborock_s6_floor_map`.
