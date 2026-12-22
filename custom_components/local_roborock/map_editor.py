@@ -167,7 +167,7 @@ def generate_interactive_map_html(
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LocalRoborock S6 – App UI & Map</title>
   <style>
     :root {{
@@ -189,13 +189,17 @@ def generate_interactive_map_html(
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }}
+    html {{
+      height: 100%;
+      width: 100%;
+    }}
     body {{
       margin: 0;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100vh;
-      width: 100vw;
+      height: 100%;
+      width: 100%;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -261,9 +265,10 @@ def generate_interactive_map_html(
     }}
     .title-center h1 {{
       margin: 0;
-      font-size: 1.1rem;
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: 0.01em;
+      white-space: nowrap;
     }}
     .status-subtitle {{
       font-size: 0.76rem;
@@ -308,7 +313,7 @@ def generate_interactive_map_html(
     .zoom-stack {{
       position: absolute;
       left: max(14px, calc(50vw - 340px));
-      bottom: 142px;
+      bottom: calc(142px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -524,12 +529,12 @@ def generate_interactive_map_html(
     /* --- CENTER INTERACTIVE MAP CANVAS (AUTO-CROPPED TO FILL VIEWPORT) --- */
     main.map-viewport {{
       flex: 1;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 122px 10px 132px;
+      padding: 122px 10px calc(136px + env(safe-area-inset-bottom, 0px));
       overflow: hidden;
       position: relative;
     }}
@@ -557,7 +562,7 @@ def generate_interactive_map_html(
     .fab-stack {{
       position: absolute;
       right: max(14px, calc(50vw - 340px));
-      bottom: 142px;
+      bottom: calc(142px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -637,7 +642,7 @@ def generate_interactive_map_html(
     /* --- BOTTOM FLOATING CONTROLS (Mode Tabs + Dock / Clean Bar) --- */
     footer.bottom-bar {{
       position: absolute;
-      bottom: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       width: min(680px, calc(100vw - 20px));
@@ -730,13 +735,13 @@ def generate_interactive_map_html(
       top: 0;
       right: 0;
       width: min(390px, 92vw);
-      height: 100vh;
+      height: 100%;
       background: #1e293b;
       border-left: 1px solid rgba(255,255,255,0.12);
       z-index: 35;
       transform: translateX(100%);
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      padding: 16px;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -1385,10 +1390,10 @@ def generate_interactive_map_html(
         document.getElementById("val-time").textContent = timeMin;
 
         const rState = attrs.roborock_state || vac.state;
-        const isCleaning = vac.state === "cleaning" || Boolean(attrs.in_cleaning);
-        const isReturning = vac.state === "returning" || Boolean(attrs.in_returning);
-        const isPaused = vac.state === "paused";
+        const isPaused = vac.state === "paused" || attrs.roborock_state_code === 10;
         const isDocked = vac.state === "docked";
+        const isReturning = !isPaused && !isDocked && (vac.state === "returning" || Boolean(attrs.in_returning));
+        const isCleaning = !isPaused && !isDocked && !isReturning && vac.state === "cleaning";
 
         liveVacuumState.isCleaning = isCleaning;
         liveVacuumState.isPaused = isPaused;
@@ -1862,6 +1867,11 @@ def generate_interactive_map_html(
         return;
       }}
       cleanBtn.classList.remove("cleaning");
+      if (liveVacuumState.isPaused) {{
+        cleanIcon.textContent = "▶️";
+        cleanLabel.textContent = "Pokračovat v úklidu";
+        return;
+      }}
       cleanIcon.textContent = "🧹";
 
       if (currentMode === "goto" && gotoPoint) {{
@@ -2466,6 +2476,11 @@ def generate_interactive_map_html(
       if (liveVacuumState.isCleaning) {{
         showToast("Pozastavuji úklid...");
         await callHaService("vacuum", "pause", {{ entity_id: VACUUM_ENTITY_ID }});
+        return;
+      }}
+      if (liveVacuumState.isPaused) {{
+        showToast("Pokračuji v úklidu...");
+        await callHaService("vacuum", "start", {{ entity_id: VACUUM_ENTITY_ID }});
         return;
       }}
       if (currentMode === "goto") {{

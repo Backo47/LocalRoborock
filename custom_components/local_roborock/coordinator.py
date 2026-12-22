@@ -213,7 +213,7 @@ class LocalRoborockRuntime:
                 pass
 
         active_slot = status.active_map_slot
-        is_moving = bool(
+        is_moving = status.state != 10 and bool(
             status.in_cleaning
             or status.in_returning
             or status.state in (5, 6, 11, 15, 16, 17, 18)

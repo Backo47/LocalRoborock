@@ -471,3 +471,44 @@ def test_preset_store_options_flow_and_multivacuum_targets(tmp_path: Path) -> No
     assert _resolve_coordinators_for_call(
         multi_hass, SimpleNamespace(data={"entity_id": ["vacuum.s6_two", "vacuum.s6_one"]})
     ) == [c2, c1]
+
+
+def test_vacuum_async_start_resumes_paused_clean() -> None:
+    calls: list[str] = []
+
+    class _FakeClient:
+        async def resume_segment_clean(self) -> bool:
+            calls.append("resume_segment_clean")
+            return True
+
+        async def resume_zoned_clean(self) -> bool:
+            calls.append("resume_zoned_clean")
+            return True
+
+        async def start_cleaning(self) -> bool:
+            calls.append("app_start")
+            return True
+
+    class _StubCoord:
+        def __init__(self, state: int, in_cleaning: int) -> None:
+            self.client = _FakeClient()
+            self.data = SimpleNamespace(
+                status=SimpleNamespace(state=state, in_cleaning=in_cleaning)
+            )
+            self.refreshes = 0
+
+        async def async_request_refresh(self) -> None:
+            self.refreshes += 1
+
+    async def _run() -> None:
+        vac_seg = LocalRoborockVacuumEntity(_StubCoord(state=10, in_cleaning=3), "entry_1")
+        await vac_seg.async_start()
+
+        vac_zone = LocalRoborockVacuumEntity(_StubCoord(state=10, in_cleaning=2), "entry_1")
+        await vac_zone.async_start()
+
+        vac_full = LocalRoborockVacuumEntity(_StubCoord(state=10, in_cleaning=1), "entry_1")
+        await vac_full.async_start()
+
+    asyncio.run(_run())
+    assert calls == ["resume_segment_clean", "resume_zoned_clean", "app_start"]

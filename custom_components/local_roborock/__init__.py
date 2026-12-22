@@ -29,7 +29,7 @@ from .preset_store import CleaningPreset
 
 _LOGGER = logging.getLogger(__name__)
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 PLATFORMS: list[str] = [
     "vacuum",

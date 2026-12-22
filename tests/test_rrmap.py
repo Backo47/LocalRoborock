@@ -198,11 +198,18 @@ def test_phase6_and_7_map_editor_and_interactive_ui(tmp_path: Path, capsys: obje
     assert "local_roborock_entry_id" in hook_js
     assert "local_roborock_hook_enabled" in hook_js
     assert "local_roborock_open_native_more_info" in hook_js
+    assert "safe-area-inset-bottom" in hook_js
+    assert "paddingBottom" in hook_js
+    assert "height:100vh" not in hook_js
     assert "/api/local_roborock/map" in hook_js
     assert "iframe.srcdoc" in hook_js
 
-    # Verify v0.3.0 UI controls & native Lovelace card
+    # Verify v0.3.0 UI controls, v0.3.1 mobile safe-area & pause/resume guards, & Lovelace card
     for marker in (
+        "viewport-fit=cover",
+        "safe-area-inset-bottom",
+        "const isPaused = vac.state === \"paused\" || attrs.roborock_state_code === 10;",
+        "Pokračuji v úklidu...",
         "sequence-bar",
         "btn-ha-info",
         "btn-zoom-in",

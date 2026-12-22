@@ -66,9 +66,9 @@
     return (
       "<!DOCTYPE html><html lang='cs'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
-      "<style>body{margin:0;background:#0f172a;color:#f8fafc;" +
+      "<style>html,body{height:100%;}body{margin:0;background:#0f172a;color:#f8fafc;" +
       "font-family:system-ui,-apple-system,sans-serif;display:flex;" +
-      "align-items:center;justify-content:center;height:100vh;padding:24px;box-sizing:border-box;}" +
+      "align-items:center;justify-content:center;padding:24px;box-sizing:border-box;}" +
       ".card{background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.2);" +
       "border-radius:16px;padding:24px;max-width:380px;text-align:center;}" +
       "button{margin-top:16px;padding:10px 18px;border-radius:10px;border:1px solid #38bdf8;" +
@@ -143,13 +143,22 @@
     modal.id = MODAL_ID;
     modal.dataset.entityId = entityId;
     modal.style.cssText =
-      "position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;" +
-      "background:#0f172a;display:flex;flex-direction:column;";
+      "position:fixed;inset:0;width:100%;height:100%;box-sizing:border-box;z-index:99999;" +
+      "background:#0f172a;display:flex;flex-direction:column;" +
+      "padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px),var(--ha-safe-area-inset-top,0px));" +
+      "padding-right:max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px),var(--ha-safe-area-inset-right,0px));" +
+      "padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px),var(--ha-safe-area-inset-bottom,0px));" +
+      "padding-left:max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px),var(--ha-safe-area-inset-left,0px));";
 
     const iframe = document.createElement("iframe");
-    iframe.style.cssText = "width:100%;height:100%;border:none;flex:1;";
+    iframe.style.cssText = "width:100%;height:100%;border:none;flex:1;min-height:0;";
     modal.appendChild(iframe);
     document.body.appendChild(modal);
+
+    const computedPadBottom = parseFloat(window.getComputedStyle(modal).paddingBottom) || 0;
+    if (/Android/i.test(navigator.userAgent || "") && computedPadBottom < 12) {
+      modal.style.paddingBottom = "48px";
+    }
 
     loadMapIntoIframe(iframe, entityId);
   }

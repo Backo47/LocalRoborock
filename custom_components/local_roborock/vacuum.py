@@ -167,7 +167,13 @@ class LocalRoborockVacuumEntity(LocalRoborockEntity, StateVacuumEntity):
         }
 
     async def async_start(self) -> None:
-        await self.coordinator.client.start_cleaning()
+        st = self.data.status
+        if st.state == RoborockState.PAUSED and st.in_cleaning == 3:
+            await self.coordinator.client.resume_segment_clean()
+        elif st.state == RoborockState.PAUSED and st.in_cleaning == 2:
+            await self.coordinator.client.resume_zoned_clean()
+        else:
+            await self.coordinator.client.start_cleaning()
         await self.coordinator.async_request_refresh()
 
     async def async_stop(self, **kwargs: Any) -> None:
